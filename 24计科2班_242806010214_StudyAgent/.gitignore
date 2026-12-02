@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# 环境与密钥
+.env
+.env.*
+!.env.example
+*.pem
+
+# 本地数据库（样例库单独放行）
+*.db
+*.sqlite
+*.sqlite3
+instance/
+!db/sample.db
+!db/seed.db
+
+# IDE / OS
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
