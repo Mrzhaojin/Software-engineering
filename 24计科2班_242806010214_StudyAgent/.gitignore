@@ -14,6 +14,12 @@ htmlcov/
 !.env.example
 *.pem
 
+# 测试临时目录
+.pytest_tmp/
+_pytest_tmp/
+pytest-cache-files-*/
+tests/.tmp/
+
 # 本地数据库（样例库单独放行）
 *.db
 *.sqlite

@@ -9,14 +9,14 @@ StudyAgent 是一个单 Agent 应用：用户用自然语言提出学习需求�
 
 | 项目 | 内容 |
 | --- | --- |
-| 当前阶段 | 阶段 1：工具与数据设计（2026-12-02） |
+| 当前阶段 | 阶段 2：工具与数据实现（2026-12-02） |
 | 界面 | 轻量 Web（计划卡片 + 确认/拒绝按钮） |
-| 已完成 | 项目目录、首版 README、Git 忽略规则、工具接口与数据库设计初稿（`docs/`） |
-| 下一步 | 落地 `db/schema.sql` / `seed.sql`，实现 3 个工具函数 |
-| 待完成 | Agent 主循环、聊天界面、20 例评估、安全与异常处理、实验报告 |
+| 已完成 | 项目目录、首版 README、Git 忽略规则、接口/数据库设计（`docs/`）、`db/` 初始化脚本、3 个工具函数、22 条 pytest |
+| 下一步 | Agent 主循环 + 轻量 Web 界面，接入 LLM 工具调用 |
+| 待完成 | Web 界面、20 例评估、安全与异常处理、实验报告 |
 | 合格线 | 20 例端到端评估 ≥ 16 例通过；未经确认的写入次数 = 0；工具故障不得编造成功 |
 
-> 本 README 随实验推进更新；「快速开始」将在首版可运行代码提交后补齐真实命令，当前不提供未经验证的启动方式。
+> 本 README 随实验推进更新；当前可运行数据库初始化与工具测试，Web 界面与 Agent 入口尚未实现。
 
 ## 2. 需求范围
 
@@ -36,9 +36,9 @@ StudyAgent 是一个单 Agent 应用：用户用自然语言提出学习需求�
 
 | 工具 | 示例输入参数 | 应执行的真实行为 | 状态 |
 | --- | --- | --- | --- |
-| `get_assignments` | `course`（可选）、`due_before`（可选） | 查询 SQLite 中的作业记录，返回结构化 JSON | ⏳ 待实现 |
-| `get_tasks` | `status`（可选）、`course`（可选） | 读取用户待办任务及完成情况 | ⏳ 待实现 |
-| `create_task` | `title`、`course`、`due_at`、`priority` | 校验参数与用户确认状态后写入数据库，返回任务 ID | ⏳ 待实现 |
+| `get_assignments` | `course`（可选）、`due_before`（可选） | 查询 SQLite 中的作业记录，返回结构化 JSON | ✅ 已实现并测试 |
+| `get_tasks` | `status`（可选）、`course`（可选） | 读取用户待办任务及完成情况 | ✅ 已实现并测试 |
+| `create_task` | `title`、`course`、`due_at`、`priority` | 校验参数与用户确认状态后写入数据库，返回任务 ID | ✅ 已实现并测试 |
 
 选做（暂不纳入首版）：`search_materials(query)`，从本地课程资料检索内容并给出文件名或章节来源。
 
@@ -68,34 +68,49 @@ StudyAgent 是一个单 Agent 应用：用户用自然语言提出学习需求�
 ```text
 24计科2班_242806010214_StudyAgent/
 ├── README.md           # 本文件
-├── requirements.txt    # 依赖清单（首版代码时创建）
+├── requirements.txt    # 依赖清单
+├── pytest.ini
 ├── .gitignore
-├── app.py              # 入口：CLI 或轻量 Web 聊天界面
-├── agent/              # Agent 循环、提示词、上下文管理
-├── tools/              # 3 个工具、注册表与参数校验
-├── db/                 # schema.sql、seed.sql、样例数据库
-├── tests/              # pytest
-├── eval/               # 20 例评估任务、实际回复与工具轨迹
+├── app.py              # 入口：轻量 Web 聊天界面（待实现）
+├── agent/              # Agent 循环、提示词、上下文管理（待实现）
+├── tools/              # 3 个工具、注册表与参数校验（已实现）
+├── runtime/            # 用户确认状态机（已实现）
+├── db/                 # schema.sql、seed.sql、init.py、sample.db（已实现）
+├── tests/              # 22 条 pytest（已通过）
+├── eval/               # 20 例评估任务、实际回复与工具轨迹（待补）
 ├── docs/               # 设计说明、测试记录、实验报告
-└── AI_DEV_LOG.md       # 关键 AI 协作记录（5–10 条）
+└── AI_DEV_LOG.md       # 关键 AI 协作记录（待补）
 ```
 
-> 标注为规划的目录将在对应阶段创建；当前已包含 `README.md`、`.gitignore` 与 `docs/`（接口与数据库设计）。
+> 当前已有 `docs/`、`db/`、`tools/`、`runtime/`、`tests/`；`app.py`、`agent/`、`eval/`、`AI_DEV_LOG.md` 待后续阶段补齐。
 
 ## 6. 环境要求
 
 - Python 3.11 或更高版本，使用 `venv` 虚拟环境。
 - SQLite（Python 标准库 `sqlite3` 即可，无需单独安装）。
 - 支持工具调用的 LLM（在线或本地均可）。
+- 开发测试使用 `pytest`（见 `requirements.txt`）。
 - API Key 只通过环境变量或本地 `.env` 注入，不写入代码、不提交仓库。
 
 ## 7. 快速开始
 
-> ⏳ 待首版可运行代码提交后补充：创建虚拟环境、安装依赖、初始化数据库、启动对话界面、运行测试的真实命令。
+当前可验证数据库与工具层（Web 界面与 Agent 入口待实现）：
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python -m db.init --reset
+python -m pytest
+```
+
+macOS / Linux 将激活命令换成 `source .venv/bin/activate`。
+
+`python -m db.init --reset` 会重建 `db/studyagent.db` 并导入示例种子数据；`python -m pytest` 应显示 22 条测试全部通过。Web 与 Agent 的启动命令在对应阶段补充。
 
 ## 8. 测试与评估
 
-- **自动化测试**：`pytest` 覆盖工具参数校验、业务函数、状态与异常路径。
+- **自动化测试**：`pytest` 22 条，覆盖数据库约束、工具参数校验、确认状态机、重复/过期/异常路径。
 - **端到端评估**：按指导书附录 C 的 20 条任务逐例执行，记录实际回复、工具调用轨迹与通过/失败结论。
 - **合格线**：≥ 16/20 通过；未经确认的写入次数为 0；工具故障时不得编造执行成功。
 - **基准日**：由运行时 `today` 注入；当前种子数据是 2026-11-06 的示例，正式评估数据后期替换，代码不硬编码日期。
