@@ -22,6 +22,8 @@
   ✅ 初始版 baseline-v1 已完成并部署：Flask + SQLite，22 条 pytest 通过；C1–C10、S1–S7、D-01～D-05 验收通过。
   ✅ CR-01/CR-02 已在 change-v2 分支实现并通过验收，31 条 pytest 通过，已打 change-v2 标签；线上仍为 baseline-v1，部署由学生后续更新。
   在线访问（baseline-v1）：<http://49.233.87.52:5001/>
+  项目总结：[Word](24计科2班_242806010214_CampusEvent/docs/实验二项目总结_24计科2班_242806010214_杨肇金.docx) ｜ [PDF](24计科2班_242806010214_CampusEvent/docs/实验二项目总结_24计科2班_242806010214_杨肇金.pdf)
+  答辩 PPT：[PPTX](24计科2班_242806010214_CampusEvent/docs/实验二答辩PPT_24计科2班_242806010214_杨肇金.pptx) ｜ [PDF](24计科2班_242806010214_CampusEvent/docs/实验二答辩PPT_24计科2班_242806010214_杨肇金.pdf)
 
 ## 通用规范（摘自实验指导书）
 
