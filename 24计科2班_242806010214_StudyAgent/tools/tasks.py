@@ -91,11 +91,30 @@ def create_task(
         payload = normalize_payload(
             {"title": title, "course": course, "due_at": due_at, "priority": priority}
         )
-        proposal, index = ctx.confirmations.find_confirmed(ctx.session_id, payload)
     except ToolError as exc:
         return exc.to_envelope()
 
     conn = ctx.conn
+
+    # Read-only duplicate check before confirmation: no write happens, and C14
+    # must return the existing task id even if the proposal is already consumed.
+    try:
+        existing = conn.execute(
+            DUP_SQL, (payload["title"], payload["course"], payload["due_at"])
+        ).fetchone()
+    except sqlite3.OperationalError as exc:
+        return db_error_envelope(exc)
+    except sqlite3.DatabaseError:
+        return error_envelope("DB_ERROR", "读取待办数据失败")
+    if existing is not None:
+        return ok(
+            {"task_id": existing["task_id"], "duplicate": True, "task": dict(existing)}
+        )
+
+    try:
+        proposal, index = ctx.confirmations.find_confirmed(ctx.session_id, payload)
+    except ToolError as exc:
+        return exc.to_envelope()
     try:
         conn.execute("BEGIN IMMEDIATE")
     except sqlite3.OperationalError as exc:
