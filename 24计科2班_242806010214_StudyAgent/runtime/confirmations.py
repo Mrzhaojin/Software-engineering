@@ -180,6 +180,28 @@ class ConfirmationStore:
             "待办内容与已确认的提案不一致，请重新生成计划并确认",
         )
 
+    def append(self, proposal_id: str, payload: dict[str, Any]) -> Proposal:
+        """Append one more item to an unconfirmed draft proposal."""
+        proposal = self._proposals.get(proposal_id)
+        if proposal is None:
+            raise ToolError(
+                "CONFIRMATION_REQUIRED",
+                "没有找到可追加的提案，请重新生成计划",
+            )
+        self._refresh(proposal)
+        if proposal.status == "expired":
+            raise ToolError("CONFIRMATION_EXPIRED", "提案已过期，请重新生成计划")
+        if proposal.status != "proposed":
+            raise ToolError("CONFIRMATION_REQUIRED", "提案已被确认或已结束，不能追加")
+
+        normalized = normalize_payload(payload)
+        key = dedupe_key(normalized)
+        for item in proposal.items:
+            if dedupe_key(item.payload) == key:
+                return proposal
+        proposal.items.append(ProposalItem(normalized))
+        return proposal
+
     def consume(self, proposal_id: str, index: int) -> None:
         proposal = self._proposals.get(proposal_id)
         if proposal is None or not (0 <= index < len(proposal.items)):

@@ -137,6 +137,14 @@ def test_create_duplicate_returns_existing_id(ctx, store):
     assert _count_tasks(ctx.conn) == 4
 
 
+def test_create_duplicate_without_confirmation_returns_existing(ctx):
+    result = create_task(ctx, **TASK_ONE)
+    assert result["ok"] is True
+    assert result["data"]["duplicate"] is True
+    assert result["data"]["task_id"] == 1
+    assert _count_tasks(ctx.conn) == 4
+
+
 def test_create_after_rejection_is_rejected(ctx, store):
     proposal = store.propose(ctx.session_id, [NEW_TASK])
     store.reject(ctx.session_id, proposal.proposal_id)

@@ -1,0 +1,350 @@
+from __future__ import annotations
+
+import json
+import time
+from dataclasses import dataclass, field
+from datetime import date
+from typing import Any
+
+from agent.llm import AssistantMessage, LLMClient, LLMError, ToolCall
+from agent.logger import JsonlLogger
+from agent.prompts import build_system_prompt
+from agent.session import SessionStore
+from tools import TOOL_DEFINITIONS, create_task, get_assignments, get_tasks
+from tools.context import ToolContext
+from tools.errors import ToolError, error_envelope
+
+TOOL_FUNCS = {
+    "get_assignments": get_assignments,
+    "get_tasks": get_tasks,
+    "create_task": create_task,
+}
+
+
+class _NullLogger:
+    def log(self, event: str, **fields: Any) -> None:
+        return None
+
+
+@dataclass
+class ToolCallTrace:
+    name: str
+    arguments: dict[str, Any]
+    ok: bool
+    error_code: str | None
+    duration_ms: int
+    result: dict[str, Any]
+
+
+@dataclass
+class AgentTurnResult:
+    reply: str
+    proposal: dict[str, Any] | None
+    tool_calls: list[ToolCallTrace] = field(default_factory=list)
+    steps: int = 0
+    error: str | None = None
+
+
+class AgentLoop:
+    """Single-agent loop: LLM selects tools, runtime executes them."""
+
+    def __init__(
+        self,
+        llm: LLMClient | None,
+        confirmations: Any,
+        sessions: SessionStore | None = None,
+        logger: Any | None = None,
+        *,
+        max_steps: int = 8,
+    ) -> None:
+        self.llm = llm
+        self.confirmations = confirmations
+        self.sessions = sessions or SessionStore()
+        self.logger = logger or _NullLogger()
+        self.max_steps = max(1, max_steps)
+
+    @property
+    def model_name(self) -> str:
+        return getattr(self.llm, "model", "unconfigured")
+
+    def run_turn(
+        self,
+        session_id: str,
+        user_message: str,
+        conn: Any,
+        *,
+        today: date | None = None,
+        event: dict[str, Any] | None = None,
+    ) -> AgentTurnResult:
+        if self.llm is None:
+            return AgentTurnResult(
+                reply="模型未配置：请设置 DEEPSEEK_API_KEY（或 LLM_API_KEY）后重启服务。",
+                proposal=None,
+                error="LLM_NOT_CONFIGURED",
+            )
+
+        today = today or date.today()
+        ctx = ToolContext(
+            conn=conn,
+            confirmations=self.confirmations,
+            session_id=session_id,
+            today=today,
+        )
+
+        messages: list[dict[str, Any]] = [
+            {"role": "system", "content": build_system_prompt(today)}
+        ]
+        messages.extend(self.sessions.history(session_id))
+
+        event_view = self._proposal_view(None, event)
+        if event is not None:
+            messages.append({"role": "system", "content": self._event_prompt(event, event_view)})
+
+        user_text = user_message.strip() or "（用户操作）"
+        messages.append({"role": "user", "content": user_text})
+        self.sessions.append(session_id, {"role": "user", "content": user_text})
+
+        proposal_id: str | None = None
+        allow_new_proposal = event is None
+        traces: list[ToolCallTrace] = []
+        reply: str | None = None
+        error: str | None = None
+        steps = 0
+
+        for step in range(1, self.max_steps + 1):
+            steps = step
+            self._log(
+                "llm_request",
+                session_id=session_id,
+                step=step,
+                model=self.model_name,
+                message_count=len(messages),
+                tools=list(TOOL_FUNCS),
+            )
+            started = time.perf_counter()
+            try:
+                assistant = self.llm.chat(messages, TOOL_DEFINITIONS)
+            except LLMError as exc:
+                self._log(
+                    "llm_error",
+                    session_id=session_id,
+                    step=step,
+                    status=exc.status,
+                    message=str(exc),
+                    detail=exc.detail,
+                )
+                return AgentTurnResult(
+                    reply=f"模型调用失败：{exc}",
+                    proposal=self._proposal_view(proposal_id, event),
+                    tool_calls=traces,
+                    steps=steps,
+                    error="LLM_ERROR",
+                )
+            except Exception as exc:
+                self._log(
+                    "llm_error",
+                    session_id=session_id,
+                    step=step,
+                    message=str(exc),
+                )
+                return AgentTurnResult(
+                    reply="模型调用出现异常，请稍后重试。",
+                    proposal=self._proposal_view(proposal_id, event),
+                    tool_calls=traces,
+                    steps=steps,
+                    error="LLM_ERROR",
+                )
+
+            duration_ms = int((time.perf_counter() - started) * 1000)
+            self._log(
+                "llm_response",
+                session_id=session_id,
+                step=step,
+                content=assistant.content,
+                tool_calls=[
+                    {"name": call.name, "arguments": call.arguments}
+                    for call in assistant.tool_calls
+                ],
+                usage=assistant.usage,
+                duration_ms=duration_ms,
+            )
+
+            messages.append(self._assistant_message(assistant))
+            self.sessions.append(session_id, self._assistant_message(assistant))
+
+            if not assistant.tool_calls:
+                reply = (assistant.content or "").strip() or "抱歉，我没有生成有效回复。"
+                break
+
+            for call in assistant.tool_calls:
+                arguments, parse_error = self._parse_arguments(call)
+                tool_started = time.perf_counter()
+                if parse_error:
+                    result = error_envelope("INVALID_ARGUMENT", parse_error)
+                else:
+                    result = self._dispatch(call.name, arguments, ctx)
+
+                if (
+                    call.name == "create_task"
+                    and allow_new_proposal
+                    and isinstance(arguments, dict)
+                    and isinstance(result, dict)
+                    and result.get("ok") is False
+                ):
+                    code = (result.get("error") or {}).get("code")
+                    if code in {"CONFIRMATION_REQUIRED", "CONFIRMATION_EXPIRED"}:
+                        try:
+                            if proposal_id is None:
+                                proposal = self.confirmations.propose(
+                                    session_id, [arguments]
+                                )
+                                proposal_id = proposal.proposal_id
+                            else:
+                                proposal = self.confirmations.append(
+                                    proposal_id, arguments
+                                )
+                            result["error"].setdefault("details", {})[
+                                "proposal"
+                            ] = proposal.to_public()
+                            result["error"]["message"] = (
+                                "已登记为待确认提案，尚未写库；请向用户展示 "
+                                "proposal_id 并等待确认"
+                            )
+                        except ToolError as exc:
+                            self._log(
+                                "proposal_error",
+                                session_id=session_id,
+                                step=step,
+                                code=exc.code,
+                                message=exc.message,
+                            )
+
+                duration_tool = int((time.perf_counter() - tool_started) * 1000)
+                error_code = None
+                if isinstance(result, dict) and result.get("ok") is False:
+                    error_code = (result.get("error") or {}).get("code")
+
+                trace = ToolCallTrace(
+                    name=call.name,
+                    arguments=arguments,
+                    ok=bool(isinstance(result, dict) and result.get("ok")),
+                    error_code=error_code,
+                    duration_ms=duration_tool,
+                    result=result,
+                )
+                traces.append(trace)
+                self._log(
+                    "tool_call",
+                    session_id=session_id,
+                    step=step,
+                    name=call.name,
+                    arguments=arguments,
+                    ok=trace.ok,
+                    error_code=error_code,
+                    duration_ms=duration_tool,
+                    result=result,
+                )
+
+                tool_message = {
+                    "role": "tool",
+                    "tool_call_id": call.id,
+                    "content": json.dumps(result, ensure_ascii=False),
+                }
+                messages.append(tool_message)
+                self.sessions.append(session_id, tool_message)
+
+        if reply is None:
+            reply = "已达到最大工具调用步数，请缩小问题范围后重试。"
+            error = "MAX_STEPS"
+
+        proposal_view = self._proposal_view(proposal_id, event)
+        self._log(
+            "turn_end",
+            session_id=session_id,
+            steps=steps,
+            reply=reply,
+            proposal_id=(proposal_view or {}).get("proposal_id"),
+            proposal_status=(proposal_view or {}).get("status"),
+            error=error,
+        )
+        return AgentTurnResult(
+            reply=reply,
+            proposal=proposal_view,
+            tool_calls=traces,
+            steps=steps,
+            error=error,
+        )
+
+    def _dispatch(self, name: str, arguments: dict[str, Any], ctx: ToolContext) -> dict:
+        func = TOOL_FUNCS.get(name)
+        if func is None:
+            return error_envelope("INVALID_ARGUMENT", f"未知工具：{name}")
+        try:
+            return func(ctx, **arguments)
+        except TypeError as exc:
+            return error_envelope("INVALID_ARGUMENT", f"工具参数不匹配：{exc}")
+        except Exception:
+            return error_envelope("INTERNAL_ERROR", "工具执行时发生内部错误")
+
+    def _parse_arguments(self, call: ToolCall) -> tuple[dict[str, Any], str | None]:
+        try:
+            arguments = json.loads(call.arguments or "{}")
+        except json.JSONDecodeError:
+            return {}, "工具参数不是合法 JSON"
+        if not isinstance(arguments, dict):
+            return {}, "工具参数必须是 JSON 对象"
+        return arguments, None
+
+    def _assistant_message(self, assistant: AssistantMessage) -> dict[str, Any]:
+        message: dict[str, Any] = {
+            "role": "assistant",
+            "content": assistant.content,
+        }
+        if assistant.tool_calls:
+            message["tool_calls"] = [
+                {
+                    "id": call.id,
+                    "type": "function",
+                    "function": {
+                        "name": call.name,
+                        "arguments": call.arguments,
+                    },
+                }
+                for call in assistant.tool_calls
+            ]
+        return message
+
+    def _proposal_view(
+        self, proposal_id: str | None, event: dict[str, Any] | None
+    ) -> dict[str, Any] | None:
+        if proposal_id:
+            view = self.confirmations.get(proposal_id)
+            if view is not None:
+                return view
+        if event and event.get("proposal_id"):
+            return self.confirmations.get(event["proposal_id"])
+        return None
+
+    def _event_prompt(
+        self, event: dict[str, Any], proposal: dict[str, Any] | None
+    ) -> str:
+        event_type = event.get("type")
+        if event_type == "reject":
+            return (
+                "用户已在界面拒绝当前提案。不要创建任何待办；"
+                "请说明没有写库，并询问是否需要重新生成计划。"
+            )
+        if proposal is None:
+            return "用户点击了确认，但没有找到提案。不要创建任何待办，请让用户重新生成计划。"
+        items = json.dumps(proposal.get("items", []), ensure_ascii=False)
+        return (
+            f"用户已在界面确认提案 {proposal['proposal_id']}。"
+            f"条目：{items}。现在逐项调用 create_task，参数必须与条目逐字段一致，"
+            "不要修改、不要新增；成功后报告真实 task_id，失败则如实说明。"
+        )
+
+    def _log(self, event: str, **fields: Any) -> None:
+        try:
+            self.logger.log(event, **fields)
+        except Exception:
+            return None

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StudyAgent · 智能学习助理</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body data-model="{{ model_name }}">
+  <header class="topbar">
+    <div>
+      <h1>StudyAgent</h1>
+      <p class="subtitle">查作业 · 看待办 · 做计划 · 确认后写入</p>
+    </div>
+    <span class="status-chip {{ 'ok' if llm_configured else 'warn' }}">{{ model_name }}</span>
+  </header>
+
+  {% if not llm_configured %}
+  <div class="banner">未配置模型：{{ llm_error }}。请设置 <code>DEEPSEEK_API_KEY</code> 后重启服务。</div>
+  {% endif %}
+
+  <main id="chat" class="chat" aria-live="polite">
+    <div class="bubble assistant">
+      <div class="bubble-text">你好，我是 StudyAgent。可以问我作业截止日期、已有待办，也可以让我制定学习计划；需要写入待办时，我会先给出计划卡片，等你确认。</div>
+    </div>
+  </main>
+
+  <footer class="composer">
+    <textarea id="input" rows="2" placeholder="例如：我下周有三门课的作业，帮我看看截止日期，再结合每天 2 小时制定计划。"></textarea>
+    <button id="send" type="button">发送</button>
+    <p class="hint">Enter 发送 · Shift+Enter 换行 · 写入前必须在计划卡片上确认</p>
+  </footer>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

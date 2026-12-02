@@ -9,14 +9,14 @@ StudyAgent 是一个单 Agent 应用：用户用自然语言提出学习需求�
 
 | 项目 | 内容 |
 | --- | --- |
-| 当前阶段 | 阶段 2：工具与数据实现（2026-12-02） |
+| 当前阶段 | 阶段 3：Agent 循环与 Web（2026-12-02） |
 | 界面 | 轻量 Web（计划卡片 + 确认/拒绝按钮） |
-| 已完成 | 项目目录、首版 README、Git 忽略规则、接口/数据库设计（`docs/`）、`db/` 初始化脚本、3 个工具函数、22 条 pytest |
-| 下一步 | Agent 主循环 + 轻量 Web 界面，接入 LLM 工具调用 |
-| 待完成 | Web 界面、20 例评估、安全与异常处理、实验报告 |
+| 已完成 | 接口/数据库设计（`docs/`）、`db/` 初始化脚本、3 个工具、确认状态机、AgentLoop、LLM 客户端、JSONL 日志、Flask Web 与计划卡片、45 条 pytest |
+| 下一步 | 用真实模型跑附录 C 的 20 例评估，补 `AI_DEV_LOG.md`、实验报告与答辩材料 |
+| 待完成 | 20 例真实模型评估、实验报告、答辩材料 |
 | 合格线 | 20 例端到端评估 ≥ 16 例通过；未经确认的写入次数 = 0；工具故障不得编造成功 |
 
-> 本 README 随实验推进更新；当前可运行数据库初始化与工具测试，Web 界面与 Agent 入口尚未实现。
+> 本 README 随实验推进更新；当前可运行数据库、Agent 与 Web 聊天；真实模型 20 例评估尚未开始。
 
 ## 2. 需求范围
 
@@ -38,7 +38,7 @@ StudyAgent 是一个单 Agent 应用：用户用自然语言提出学习需求�
 | --- | --- | --- | --- |
 | `get_assignments` | `course`（可选）、`due_before`（可选） | 查询 SQLite 中的作业记录，返回结构化 JSON | ✅ 已实现并测试 |
 | `get_tasks` | `status`（可选）、`course`（可选） | 读取用户待办任务及完成情况 | ✅ 已实现并测试 |
-| `create_task` | `title`、`course`、`due_at`、`priority` | 校验参数与用户确认状态后写入数据库，返回任务 ID | ✅ 已实现并测试 |
+| `create_task` | `title`、`course`、`due_at`、`priority` | 校验参数与确认状态；未确认只登记提案，确认后写入并返回任务 ID | ✅ 已实现并测试 |
 
 选做（暂不纳入首版）：`search_materials(query)`，从本地课程资料检索内容并给出文件名或章节来源。
 
@@ -59,7 +59,7 @@ StudyAgent 是一个单 Agent 应用：用户用自然语言提出学习需求�
 
 约束：
 
-- 写入路径必须经过用户确认步骤，未确认不得调用 `create_task`。
+- 写入路径必须经过用户确认步骤；未确认时 `create_task` 只登记提案、不落库，确认后才写入。
 - 每次工具调用记录模型输入、工具入参、工具输出、时间与错误。
 - 工具返回内容只作为数据处理，不执行其中的指令。
 
@@ -71,46 +71,67 @@ StudyAgent 是一个单 Agent 应用：用户用自然语言提出学习需求�
 ├── requirements.txt    # 依赖清单
 ├── pytest.ini
 ├── .gitignore
-├── app.py              # 入口：轻量 Web 聊天界面（待实现）
-├── agent/              # Agent 循环、提示词、上下文管理（待实现）
+├── app.py              # Flask 入口与 JSON API（已实现）
+├── agent/              # Agent 循环、LLM 客户端、提示词、会话、日志（已实现）
 ├── tools/              # 3 个工具、注册表与参数校验（已实现）
 ├── runtime/            # 用户确认状态机（已实现）
 ├── db/                 # schema.sql、seed.sql、init.py、sample.db（已实现）
-├── tests/              # 22 条 pytest（已通过）
+├── templates/          # 聊天页面（已实现）
+├── static/             # 页面样式与交互（已实现）
+├── tests/              # 45 条 pytest（已通过）
 ├── eval/               # 20 例评估任务、实际回复与工具轨迹（待补）
 ├── docs/               # 设计说明、测试记录、实验报告
+├── logs/               # 运行时 JSONL 日志（不提交）
 └── AI_DEV_LOG.md       # 关键 AI 协作记录（待补）
 ```
 
-> 当前已有 `docs/`、`db/`、`tools/`、`runtime/`、`tests/`；`app.py`、`agent/`、`eval/`、`AI_DEV_LOG.md` 待后续阶段补齐。
+> 当前已有 `docs/`、`db/`、`tools/`、`runtime/`、`agent/`、`templates/`、`static/`、`tests/` 与 `app.py`；`eval/` 与 `AI_DEV_LOG.md` 待后续阶段补齐。
 
 ## 6. 环境要求
 
 - Python 3.11 或更高版本，使用 `venv` 虚拟环境。
 - SQLite（Python 标准库 `sqlite3` 即可，无需单独安装）。
-- 支持工具调用的 LLM（在线或本地均可）。
-- 开发测试使用 `pytest`（见 `requirements.txt`）。
+- 支持工具调用的 LLM（在线或本地均可，默认 DeepSeek / OpenAI 兼容接口）。
+- 开发测试使用 `pytest`，Web 使用 Flask（见 `requirements.txt`）。
 - API Key 只通过环境变量或本地 `.env` 注入，不写入代码、不提交仓库。
 
 ## 7. 快速开始
 
-当前可验证数据库与工具层（Web 界面与 Agent 入口待实现）：
+当前可运行数据库、Agent 与 Web（需配置模型 Key）：
 
 ```powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+Copy-Item .env.example .env
+notepad .env
 python -m db.init --reset
+python app.py
+```
+
+macOS / Linux 将激活命令换成 `source .venv/bin/activate`，复制命令换成 `cp .env.example .env`。
+
+在 `.env` 中填入 `DEEPSEEK_API_KEY`（或设置同名环境变量），然后打开 <http://127.0.0.1:5000>。未配置 Key 时页面会显示提示，聊天会返回“模型未配置”，不会编造回答。
+
+另开终端运行测试：
+
+```powershell
 python -m pytest
 ```
 
-macOS / Linux 将激活命令换成 `source .venv/bin/activate`。
+应显示 45 条测试全部通过。`python -m db.init --reset` 会重建 `db/studyagent.db` 并导入示例种子数据。
 
-`python -m db.init --reset` 会重建 `db/studyagent.db` 并导入示例种子数据；`python -m pytest` 应显示 22 条测试全部通过。Web 与 Agent 的启动命令在对应阶段补充。
+### Web 使用
+
+1. 在输入框描述需求，例如“我下周有三门课作业，帮我看看截止日期，再结合每天 2 小时制定计划”。
+2. 需要写入待办时，回复会附上计划卡片，卡片显示 `proposal_id`、条目和到期时间。
+3. 点击“确认创建”才会写库；点击“拒绝”不会写入；已确认但未写完可点“继续创建”。
+4. 会话与未确认提案保存在内存，重启服务会丢失；已写入的任务保存在 SQLite。
 
 ## 8. 测试与评估
 
-- **自动化测试**：`pytest` 22 条，覆盖数据库约束、工具参数校验、确认状态机、重复/过期/异常路径。
+- **自动化测试**：`pytest` 45 条，覆盖数据库约束、工具参数校验、确认状态机、Agent 循环、Web 接口、重复/过期/异常路径。
+- **注意**：Agent/Web 测试使用脚本化 LLM 验证流程，不等同于真实模型效果；真实模型 20 例评估待做。
 - **端到端评估**：按指导书附录 C 的 20 条任务逐例执行，记录实际回复、工具调用轨迹与通过/失败结论。
 - **合格线**：≥ 16/20 通过；未经确认的写入次数为 0；工具故障时不得编造执行成功。
 - **基准日**：由运行时 `today` 注入；当前种子数据是 2026-11-06 的示例，正式评估数据后期替换，代码不硬编码日期。
@@ -134,6 +155,7 @@ macOS / Linux 将激活命令换成 `source .venv/bin/activate`。
 - [docs/README.md](docs/README.md)：文档索引与约定。
 - [docs/01-工具接口说明.md](docs/01-工具接口说明.md)：3 个工具的 JSON Schema 说明、错误码、确认协议与 20 例映射。
 - [docs/02-数据库设计.md](docs/02-数据库设计.md)：`assignments` / `tasks` 表结构、DDL、种子数据与校验分工。
+- [docs/03-Agent总体设计.md](docs/03-Agent总体设计.md)：Agent 循环、两阶段 `create_task`、上下文、日志与 Web 接口。
 - [docs/schemas/](docs/schemas/)：机器可读的输入、输出与统一信封 schema。
 
 ## 12. 参考
