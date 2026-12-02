@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://studyagent.local/schemas/get_tasks.input.schema.json",
+  "title": "get_tasks 输入",
+  "description": "查询用户已有待办任务。无必填参数；省略参数表示不过滤。",
+  "type": "object",
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": [
+        "todo",
+        "doing",
+        "done"
+      ],
+      "description": "任务状态：todo=待完成，doing=进行中，done=已完成"
+    },
+    "course": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "description": "课程名，精确匹配（规范化后比较）；省略表示全部课程"
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}

@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://studyagent.local/schemas/create_task.output.schema.json",
+  "title": "create_task 成功返回的 data",
+  "type": "object",
+  "required": [
+    "task_id",
+    "duplicate",
+    "task"
+  ],
+  "properties": {
+    "task_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "duplicate": {
+      "type": "boolean",
+      "description": "true 表示命中已有任务，未新增记录"
+    },
+    "task": {
+      "$ref": "#/$defs/task"
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "task": {
+      "type": "object",
+      "required": [
+        "task_id",
+        "title",
+        "course",
+        "due_at",
+        "priority",
+        "status",
+        "created_at"
+      ],
+      "properties": {
+        "task_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "title": {
+          "type": "string"
+        },
+        "course": {
+          "type": "string"
+        },
+        "due_at": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "priority": {
+          "type": "string",
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "todo",
+            "doing",
+            "done"
+          ]
+        },
+        "created_at": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

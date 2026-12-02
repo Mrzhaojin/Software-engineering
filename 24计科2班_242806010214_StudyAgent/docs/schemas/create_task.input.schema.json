@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://studyagent.local/schemas/create_task.input.schema.json",
+  "title": "create_task 输入",
+  "description": "在用户明确确认后创建一条待办任务。注意：本 schema 不含 confirmed 字段，确认状态由运行时校验，模型无法通过填参绕过。",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "description": "任务标题，必填"
+    },
+    "course": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "description": "所属课程，必填"
+    },
+    "due_at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "截止日期，格式 YYYY-MM-DD，必须是真实存在的公历日期"
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "high",
+        "medium",
+        "low"
+      ],
+      "description": "优先级：high=高，medium=中，low=低"
+    }
+  },
+  "required": [
+    "title",
+    "course",
+    "due_at",
+    "priority"
+  ],
+  "additionalProperties": false
+}
