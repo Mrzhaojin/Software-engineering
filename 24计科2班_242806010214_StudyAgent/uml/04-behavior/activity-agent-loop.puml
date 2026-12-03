@@ -1,0 +1,31 @@
+@startuml activity-agent-loop
+title 活动图：AgentLoop.runTurn 工具调用循环（语境：AgentLoop.runTurn）
+start
+:A1 构建 system prompt 与会话历史;
+:A2 调用 LLMClient.chat(messages, tools);
+while (G1 有 tool_calls 且 步数 < maxSteps?) is (是)
+  :A3 逐个解析 tool_call;
+  :A4 ToolRegistry.dispatch(name, args);
+  if (G2 工具存在且参数合法?) then (否)
+    :A5 生成 INVALID_ARGUMENT;
+  else (是)
+    :A6 Tool.execute(ctx, args);
+    if (G3 create_task 且未确认?) then (是)
+      :A7 ProposalCoordinator 登记 proposal;
+      :A8 返回 CONFIRMATION_REQUIRED（不写库）;
+    else (否)
+      :A9 执行查询 / 确认后写入;
+    endif
+  endif
+  :A10 追加 tool result、日志，步数 +1;
+  :A11 调用 LLMClient.chat(messages, tools);
+endwhile
+if (G4 仍存在 tool_calls?) then (是)
+  :A12 返回 MAX_STEPS;
+else (否)
+  :A13 返回最终 content;
+endif
+stop
+note right: A6 对 create_task 的重复命中、参数非法等由 ToolResult 分支处理；
+本图突出工具循环与确认边界。
+@enduml

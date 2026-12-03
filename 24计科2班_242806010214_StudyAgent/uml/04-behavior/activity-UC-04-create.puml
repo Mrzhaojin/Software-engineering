@@ -1,0 +1,57 @@
+@startuml activity-UC-04-create
+title 活动图：UC-04 创建待办（提案 → 确认 → 写入）
+|学生|
+start
+:A1 明确要求创建待办;
+|ChatController|
+:A2 调用 AgentLoop.runTurn;
+|AgentLoop|
+:A3 整理 title/course/due_at/priority;
+:A4 dispatch("create_task", args);
+|CreateTaskTool|
+:A5 校验参数并 findDuplicate;
+if (G1 命中重复?) then (是)
+  :A6 返回 duplicate + 已有 task_id;
+  |ChatController|
+  :A7 转告“已存在”;
+  |学生|
+  :A8 结束;
+  stop
+else (否)
+  :A9 返回 CONFIRMATION_REQUIRED（未写库）;
+endif
+|AgentLoop|
+:A10 调用 ProposalCoordinator 登记;
+|ConfirmationStore|
+:A11 保存 proposal（proposal_id、TTL）;
+|学生|
+:A12 查看计划卡片;
+if (G2 用户确认?) then (否)
+  |ConfirmationStore|
+  :A13 reject → rejected;
+  |学生|
+  :A14 结束，不写库;
+  stop
+else (是)
+  |AgentLoop|
+  :A15 再次 dispatch 精确参数;
+  |CreateTaskTool|
+  :A16 校验提案匹配 / TTL;
+  if (G3 不一致或过期?) then (是)
+    :A17 返回 MISMATCH/EXPIRED;
+    |学生|
+    :A18 结束，不写库;
+    stop
+  else (否)
+    :A19 TaskRepository.insert(draft);
+    :A20 返回 task_id;
+  endif
+endif
+|AgentLoop|
+:A21 consume proposal 条目;
+|ChatController|
+:A22 返回真实 task_id;
+|学生|
+:A23 结束;
+stop
+@enduml

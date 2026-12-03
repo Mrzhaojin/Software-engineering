@@ -27,7 +27,7 @@
 | G1 | `uml/01-use-case/` | 完成 | 4 个用例、PlantUML + draw.io、规格、REQ→UC 追踪 |
 | G2 | `uml/02-static/` | 完成 | 目标类模型 + 类图（PlantUML + draw.io） |
 | G3 | `uml/03-interaction/` | 完成 | 顺序图 UC-03/UC-04 + A1；通信图 A1；消息表/VOPC |
-| G4 | `uml/04-behavior/` | 计划 | 活动图：Agent 工具循环/创建待办；状态机：Proposal |
+| G4 | `uml/04-behavior/` | 完成 | 活动图 Agent 循环/UC-04；状态机 Proposal；draw.io 审阅件 |
 | G5 | `uml/05-data/` | 计划 | ERD：ASSIGNMENTS/TASKS |
 | G6 | `uml/06-architecture/` | 可选 | 包/组件/部署：浏览器、Flask、SQLite、LLM 服务 |
 | G7 | `uml/99-trace/` | 进行中 | 当前已有 REQ→UC；下游列 TBD |
@@ -36,7 +36,7 @@
 
 - 每张图：`.puml` 语义源 + `.drawio` 审阅件；draw.io 可直接在 DSH 右侧栏打开、编辑、导出 PNG/SVG。
 - 两者必须同步；draw.io 不替代 PlantUML 语义源，避免只改图不改模型文档。
-- `uml/01-use-case/use-case-diagram.drawio`、`uml/02-static/class-diagram.drawio`、`uml/03-interaction/*.drawio` 已生成；后续 G4–G6 图按同一约定产出。
+- `uml/01-use-case/use-case-diagram.drawio`、`uml/02-static/class-diagram.drawio`、`uml/03-interaction/*.drawio`、`uml/04-behavior/state-Proposal.drawio`、`activity-UC-04-create.drawio` 已生成；后续 G5–G6 图按同一约定产出。
 
 ## 4. 关键用例与后续优先级
 

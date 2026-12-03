@@ -1,0 +1,19 @@
+@startuml state-Proposal
+title 状态机：Proposal 生命周期（语境：ConfirmationStore 管理的 Proposal）
+[*] --> Proposed : propose(items) / 生成 proposalId、TTL
+Proposed : entry / 记录 createdAt、expiresAt
+Proposed --> Confirmed : confirm(sessionId, pid) [now < expiresAt]
+Proposed --> Rejected : reject(sessionId, pid)
+Proposed --> Expired : after(TTL)
+Proposed --> Superseded : propose(new) [同会话已有 proposal]
+Confirmed : entry / 记录 confirmedAt
+Confirmed : consume(index) [仍有未消费条目] / 标记条目
+Confirmed --> Consumed : consume(index) [全部条目已消费]
+Confirmed --> Rejected : reject(sessionId, pid)
+Confirmed --> Expired : after(TTL) [未全部消费]
+Confirmed --> Superseded : propose(new) [同会话已有 proposal]
+Rejected --> [*]
+Expired --> [*]
+Consumed --> [*]
+Superseded --> [*]
+@enduml
