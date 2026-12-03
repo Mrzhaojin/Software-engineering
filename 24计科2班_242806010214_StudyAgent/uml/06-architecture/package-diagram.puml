@@ -1,0 +1,54 @@
+@startuml package-diagram
+title StudyAgent 包图（G6）：ui → agent → tools/llm/confirmation → data/domain
+skinparam packageStyle rectangle
+skinparam linetype ortho
+
+package "PKG-01 ui" as PKG01 {
+  class ChatController
+}
+package "PKG-02 agent" as PKG02 {
+  class AgentLoop
+  class ToolRegistry
+  class ProposalCoordinator
+}
+package "PKG-03 llm" as PKG03 {
+  interface LLMClient
+  class OpenAICompatibleLLM
+}
+package "PKG-04 tools" as PKG04 {
+  interface Tool
+  class AbstractTool
+  class GetAssignmentsTool
+  class GetTasksTool
+  class CreateTaskTool
+}
+package "PKG-05 confirmation" as PKG05 {
+  class ConfirmationStore
+  class Proposal
+  class ProposalItem
+}
+package "PKG-06 data" as PKG06 {
+  interface AssignmentRepository
+  interface TaskRepository
+  class SqliteAssignmentRepository
+  class SqliteTaskRepository
+}
+package "PKG-07 domain" as PKG07 {
+  class Assignment
+  class Task
+}
+
+PKG01 ..> PKG02 : <<import>>
+PKG02 ..> PKG03 : <<import>>
+PKG02 ..> PKG04 : <<import>>
+PKG02 ..> PKG05 : <<import>>
+PKG04 ..> PKG05 : <<import>>
+PKG04 ..> PKG06 : <<import>>
+PKG06 ..> PKG07 : <<import>>
+PKG05 ..> PKG07 : <<import>>
+
+note right of PKG02
+  依赖方向：客户包 → 提供者包；
+  无环，ui 不直接依赖 data/confirmation。
+end note
+@enduml

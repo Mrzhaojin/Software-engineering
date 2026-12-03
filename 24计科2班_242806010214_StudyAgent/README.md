@@ -9,11 +9,11 @@ StudyAgent 是一个单 Agent 应用：用户用自然语言提出学习需求�
 
 | 项目 | 内容 |
 | --- | --- |
-| 当前阶段 | 阶段 8：G5 数据模型（2026-12-03） |
+| 当前阶段 | 阶段 9：G6 架构视图（2026-12-03） |
 | 界面 | 轻量 Web（计划卡片 + 确认/拒绝按钮） |
-| 已完成 | 接口/数据库设计、3 个工具、AgentLoop、Web、45 条 pytest；G0 计划、G1 用例、G2 类模型、G3 顺序/通信、G4 行为、G5 ERD |
-| 下一步 | 可选 G6 架构视图 → 真实模型 20 例评估 |
-| 待完成 | 20 例真实评估、`AI_DEV_LOG.md`、实验报告、答辩材料；G6 可选 |
+| 已完成 | 接口/数据库设计、3 个工具、AgentLoop、Web、45 条 pytest；G0–G5 建模、G6 包/组件/部署视图 |
+| 下一步 | 按 G2/G6 目标设计分步重构代码（仓储→工具命令→Agent 协调），保持 45 条测试；再做 20 例评估 |
+| 待完成 | 代码重构、20 例真实评估、`AI_DEV_LOG.md`、实验报告、答辩材料 |
 | 合格线 | 20 例端到端评估 ≥ 16 例通过；未经确认的写入次数 = 0；工具故障不得编造成功 |
 
 > 本 README 随实验推进更新；当前可运行数据库、Agent 与 Web 聊天；真实模型 20 例评估尚未开始。
@@ -169,6 +169,8 @@ python -m pytest
 - [uml/04-behavior/state-Proposal.drawio](uml/04-behavior/state-Proposal.drawio) / [activity-UC-04-create.drawio](uml/04-behavior/activity-UC-04-create.drawio)：行为模型 draw.io 审阅件。
 - [uml/05-data/data-model.md](uml/05-data/data-model.md)：G5 表/字段/主外键/3NF。
 - [uml/05-data/erd.drawio](uml/05-data/erd.drawio)：ERD draw.io 审阅件；PlantUML 语义源同目录。
+- [uml/06-architecture/architecture-model.md](uml/06-architecture/architecture-model.md)：G6 包/组件/部署、接口/端口与 NFR 落点。
+- [uml/06-architecture/architecture.drawio](uml/06-architecture/architecture.drawio)：三页架构图 draw.io 审阅件。
 - [docs/schemas/](docs/schemas/)：机器可读的输入、输出与统一信封 schema。
 
 ## 12. 参考

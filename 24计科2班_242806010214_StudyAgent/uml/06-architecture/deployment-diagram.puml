@@ -1,0 +1,28 @@
+@startuml deployment-diagram
+title StudyAgent 部署图（G6）：本地 Web + SQLite + 外部 LLM
+skinparam linetype ortho
+
+node "NODE-01 客户端设备" as CLIENT {
+  artifact "浏览器\nChromium/Edge" as BROWSER
+}
+
+node "NODE-02 本地应用设备" as APP {
+  node "Python 3.12 + Flask\n（执行环境）" as RUNTIME {
+    artifact "app.py" as APPPY
+    artifact "agent/ + tools/ + runtime/" as CODE
+    artifact "db/schema.sql + seed.sql" as DDL
+    database "studyagent.db\nSQLite 文件" as DB
+  }
+}
+
+cloud "NODE-03 外部 LLM 服务\nDeepSeek / OpenAI 兼容" as LLM
+
+BROWSER --> RUNTIME : <<HTTP>> localhost:5000
+RUNTIME --> DB : <<SQLite>> 本地文件
+RUNTIME --> LLM : <<HTTPS>> 443
+
+note right of RUNTIME
+  单用户本地部署；Flask 单进程；
+  会话/提案在内存，重启丢失；tasks/assignments 持久化。
+end note
+@enduml

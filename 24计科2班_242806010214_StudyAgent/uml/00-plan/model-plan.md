@@ -29,7 +29,7 @@
 | G3 | `uml/03-interaction/` | 完成 | 顺序图 UC-03/UC-04 + A1；通信图 A1；消息表/VOPC |
 | G4 | `uml/04-behavior/` | 完成 | 活动图 Agent 循环/UC-04；状态机 Proposal；draw.io 审阅件 |
 | G5 | `uml/05-data/` | 完成 | ERD：ASSIGNMENTS/TASKS + 数据字典/3NF |
-| G6 | `uml/06-architecture/` | 可选 | 包/组件/部署：浏览器、Flask、SQLite、LLM 服务 |
+| G6 | `uml/06-architecture/` | 完成（可选） | 包/组件/部署；接口/端口、NFR 落点 |
 | G7 | `uml/99-trace/` | 进行中 | 当前已有 REQ→UC；下游列 TBD |
 
 ### 3.1 图源与审阅件约定
