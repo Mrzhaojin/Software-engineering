@@ -1,0 +1,22 @@
+@startuml sequence-UC-04-A1
+title 顺序图：StudyAgent / UC-04-A1 拒绝待办提案（扩展流）
+
+actor "学生" as S
+boundary "ChatController" as UI
+control "AgentLoop" as A
+control "ProposalCoordinator" as PC
+control "ConfirmationStore" as CS
+
+S -> UI : M1 拒绝提案(proposalId)
+UI -> A : M2 reject(sessionId, proposalId)
+A -> PC : M3 reject(sessionId, proposalId)
+PC -> CS : M4 reject(sessionId, proposalId)
+CS --> PC : status=rejected
+PC --> A : rejected
+A --> UI : AgentTurnResult(未创建)
+UI --> S : 已拒绝，没有写库
+
+note right of CS
+  不写 tasks；C13 以数据库行数 + 审计日志证明。
+end note
+@enduml

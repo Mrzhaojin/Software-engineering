@@ -36,6 +36,8 @@ package "agent" {
   class ProposalCoordinator <<target>> #d5e8d4 {
     - store : ConfirmationStore
     + registerFromToolCall(sessionId, args) : Proposal
+    + confirm(sessionId, proposalId)
+    + reject(sessionId, proposalId)
   }
 }
 

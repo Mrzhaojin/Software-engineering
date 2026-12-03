@@ -64,7 +64,7 @@
 | AgentLoop | `+ runTurn(...)` / `+ confirm(...)` / `+ reject(...)` | AgentTurnResult | 全部用例 |
 | AgentLoop | `- executeToolCall(call, ctx)` | ToolResult | P3-F06 |
 | ToolRegistry | `+ register(tool)` / `+ dispatch(name,args,ctx)` | void / ToolResult | P3-F06 |
-| ProposalCoordinator | `+ registerFromToolCall(sessionId,args)` | Proposal | UC-04 提案 |
+| ProposalCoordinator | `+ registerFromToolCall(sessionId,args)` / `+ confirm(...)` / `+ reject(...)` | Proposal | UC-04 提案/确认/拒绝 |
 | ConfirmationStore | `+ propose/confirm/reject/findConfirmed/consume/get` | Proposal / ToolResult | UC-04 |
 | Tool | `+ execute(ctx,args)` | ToolResult | P3-F02/03/05 |
 | AbstractTool | `+ execute(ctx,args)` / `#validate` / `#run` | ToolResult | 模板方法 |
