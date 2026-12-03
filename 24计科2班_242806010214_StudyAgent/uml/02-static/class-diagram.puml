@@ -1,0 +1,179 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam classFontSize 12
+hide empty members
+
+title StudyAgent 类图（G2 目标设计）
+
+package "ui" {
+  class ChatController <<existing>> #dae8fc {
+    + index()
+    + chat(sessionId, message)
+    + confirm(sessionId, proposalId)
+    + reject(sessionId, proposalId)
+    + execute(sessionId, proposalId)
+  }
+}
+
+package "agent" {
+  class AgentLoop <<refactor>> #ffe6cc {
+    - llm : LLMClient
+    - tools : ToolRegistry
+    - proposals : ProposalCoordinator
+    - maxSteps : int
+    + runTurn(sessionId, message, ctx, event) : AgentTurnResult
+    - executeToolCall(call, ctx) : ToolResult
+  }
+  class ToolRegistry <<target>> #d5e8d4 {
+    - tools : Map
+    + register(tool : Tool)
+    + dispatch(name, args, ctx) : ToolResult
+  }
+  class ProposalCoordinator <<target>> #d5e8d4 {
+    - store : ConfirmationStore
+    + registerFromToolCall(sessionId, args) : Proposal
+  }
+}
+
+package "llm" {
+  interface LLMClient <<existing>> #e1d5e7 {
+    + chat(messages, tools) : AssistantMessage
+  }
+  class OpenAICompatibleLLM <<existing>> #dae8fc {
+    - apiKey : String
+    - baseUrl : String
+    - model : String
+    + chat(messages, tools) : AssistantMessage
+  }
+}
+
+package "tools" {
+  interface Tool <<target>> #e1d5e7 {
+    + name() : String
+    + execute(ctx, args) : ToolResult
+  }
+  abstract class AbstractTool <<target>> #d5e8d4 {
+    + execute(ctx, args) : ToolResult
+    # validate(args)
+    # run(ctx, args) : ToolResult
+  }
+  class GetAssignmentsTool <<target>> #d5e8d4 {
+    - assignments : AssignmentRepository
+    # run(ctx, args) : ToolResult
+  }
+  class GetTasksTool <<target>> #d5e8d4 {
+    - tasks : TaskRepository
+    # run(ctx, args) : ToolResult
+  }
+  class CreateTaskTool <<target>> #d5e8d4 {
+    - tasks : TaskRepository
+    # run(ctx, args) : ToolResult
+  }
+}
+
+package "data" {
+  interface AssignmentRepository <<target>> #e1d5e7 {
+    + find(course, dueBefore) : List
+    + findById(id) : Assignment
+  }
+  interface TaskRepository <<target>> #e1d5e7 {
+    + list(status, course) : List
+    + findDuplicate(title, course, dueAt) : Task
+    + insert(draft) : Task
+    + get(id) : Task
+  }
+  class SqliteAssignmentRepository <<target>> #d5e8d4 {
+    - db : Database
+    + find(course, dueBefore) : List
+    + findById(id) : Assignment
+  }
+  class SqliteTaskRepository <<target>> #d5e8d4 {
+    - db : Database
+    + list(status, course) : List
+    + findDuplicate(title, course, dueAt) : Task
+    + insert(draft) : Task
+    + get(id) : Task
+  }
+}
+
+package "domain" {
+  class Assignment <<entity>> #fff2cc {
+    - assignmentId : int
+    - course : String
+    - title : String
+    - dueAt : Date
+    - status : AssignmentStatus
+    + isPending() : boolean
+  }
+  class Task <<entity>> #fff2cc {
+    - taskId : int
+    - title : String
+    - course : String
+    - dueAt : Date
+    - priority : Priority
+    - status : TaskStatus
+    + isDone() : boolean
+  }
+}
+
+package "confirmation" {
+  class ConfirmationStore <<refactor>> #ffe6cc {
+    - proposals : Map
+    - ttlSeconds : int
+    + propose(sessionId, items) : Proposal
+    + confirm(sessionId, proposalId)
+    + reject(sessionId, proposalId)
+    + findConfirmed(sessionId, payload) : Proposal
+    + consume(proposalId, index)
+    + get(proposalId) : Proposal
+  }
+  class Proposal <<refactor>> #ffe6cc {
+    - proposalId : String
+    - sessionId : String
+    - status : ProposalStatus
+    - expiresAt : Instant
+    - items : List
+    + isExpired(now) : boolean
+    + confirm(now)
+    + reject(now)
+    + consume(index, now)
+  }
+  class ProposalItem <<refactor>> #ffe6cc {
+    - payload : TaskDraft
+    - consumed : boolean
+    - consumedAt : Instant
+    + markConsumed(now)
+  }
+}
+
+ChatController --> AgentLoop
+ChatController --> ConfirmationStore
+AgentLoop --> LLMClient
+AgentLoop --> ToolRegistry
+AgentLoop --> ProposalCoordinator
+ProposalCoordinator --> ConfirmationStore
+ConfirmationStore "1" *-- "0..*" Proposal
+Proposal "1" *-- "1..*" ProposalItem
+ToolRegistry "1" o-- "0..*" Tool
+AbstractTool ..|> Tool
+GetAssignmentsTool --|> AbstractTool
+GetTasksTool --|> AbstractTool
+CreateTaskTool --|> AbstractTool
+OpenAICompatibleLLM ..|> LLMClient
+GetAssignmentsTool --> AssignmentRepository
+GetTasksTool --> TaskRepository
+CreateTaskTool --> TaskRepository
+SqliteAssignmentRepository ..|> AssignmentRepository
+SqliteTaskRepository ..|> TaskRepository
+AssignmentRepository ..> Assignment
+TaskRepository ..> Task
+
+legend right
+  颜色：蓝=现有，橙=重构，绿=目标新增，紫=接口，黄=实体
+  核心图省略 ToolContext/SessionStore/ExecutionLogger/Database/ToolResult 等支撑类
+  详见 class-model.md
+endlegend
+
+@enduml
