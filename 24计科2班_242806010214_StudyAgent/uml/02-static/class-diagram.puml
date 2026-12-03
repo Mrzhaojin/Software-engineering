@@ -24,6 +24,8 @@ package "agent" {
     - proposals : ProposalCoordinator
     - maxSteps : int
     + runTurn(sessionId, message, ctx, event) : AgentTurnResult
+    + confirm(sessionId, proposalId)
+    + reject(sessionId, proposalId)
     - executeToolCall(call, ctx) : ToolResult
   }
   class ToolRegistry <<target>> #d5e8d4 {
@@ -149,7 +151,6 @@ package "confirmation" {
 }
 
 ChatController --> AgentLoop
-ChatController --> ConfirmationStore
 AgentLoop --> LLMClient
 AgentLoop --> ToolRegistry
 AgentLoop --> ProposalCoordinator
