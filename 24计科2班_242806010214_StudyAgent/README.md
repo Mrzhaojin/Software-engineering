@@ -159,6 +159,7 @@ python -m pytest
 - [docs/03-Agent总体设计.md](docs/03-Agent总体设计.md)：Agent 循环、两阶段 `create_task`、上下文、日志与 Web 接口。
 - [docs/04-需求规格说明.md](docs/04-需求规格说明.md)：REQ/NFR、范围、验收与假设；建模的需求基线。
 - [uml/README.md](uml/README.md)：UML 产物索引；当前完成 G0–G1（用例模型与规格），G2–G5 待做。
+- [uml/01-use-case/use-case-diagram.drawio](uml/01-use-case/use-case-diagram.drawio)：用例图 draw.io 审阅件，可直接在 DSH 右侧栏打开/编辑/导出。
 - [docs/schemas/](docs/schemas/)：机器可读的输入、输出与统一信封 schema。
 
 ## 12. 参考

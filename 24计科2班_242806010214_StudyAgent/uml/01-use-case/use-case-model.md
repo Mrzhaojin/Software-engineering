@@ -26,7 +26,8 @@
 
 ## 4. 用例图索引
 
-- 图源：[use-case-diagram.puml](use-case-diagram.puml)
+- PlantUML 语义源：[use-case-diagram.puml](use-case-diagram.puml)
+- draw.io 审阅件：[use-case-diagram.drawio](use-case-diagram.drawio)（可直接在 DSH 右侧栏打开、拖拽、导出 PNG/SVG）
 - 用例规格：`specs/UC-01-查询课程作业.md`、`specs/UC-02-查询待办任务.md`、`specs/UC-03-生成学习计划.md`、`specs/UC-04-创建待办.md`
 
 ## 5. 关系说明

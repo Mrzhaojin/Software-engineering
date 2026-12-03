@@ -9,7 +9,8 @@
 | --- | --- | --- |
 | G0 | [00-plan/model-plan.md](00-plan/model-plan.md) | 完成 |
 | G1 | [01-use-case/use-case-model.md](01-use-case/use-case-model.md) | 完成 |
-| G1 | [01-use-case/use-case-diagram.puml](01-use-case/use-case-diagram.puml) | 源已生成，未渲染 |
+| G1 | [01-use-case/use-case-diagram.puml](01-use-case/use-case-diagram.puml) | PlantUML 语义源 |
+| G1 | [01-use-case/use-case-diagram.drawio](01-use-case/use-case-diagram.drawio) | draw.io 审阅件，可直接编辑/导出 |
 | G1 | [01-use-case/specs/](01-use-case/specs/) | 4 个用例规格 |
 | G1 | [99-trace/traceability.md](99-trace/traceability.md) | REQ→UC 完成，下游 TBD |
 | G1 | [99-trace/issues.md](99-trace/issues.md) | 7 个 TBD |
@@ -26,6 +27,8 @@
 3. `01-use-case/specs/`：每个用例的事件流与扩展流。
 4. `99-trace/traceability.md`：需求到模型的追踪。
 
-## 渲染说明
+## 图源与审阅件
 
-本机未检测到 PlantUML 可执行文件或 `plantuml.jar`，因此只生成 `.puml` 语义源，**未渲染 PNG/SVG**；不在文档中冒称已出图。可用任意 PlantUML 工具渲染 `01-use-case/use-case-diagram.puml`。
+- 每张 UML 图计划同时产出：`.puml`（文本语义源，便于 diff/审查）+ `.drawio`（draw.io 审阅件，便于在 DSH 右侧栏查看、拖拽、导出 PNG/SVG）。
+- draw.io 是审阅/发布件，PlantUML 是语义源；两者内容变更必须同步，避免“图好看但语义不一致”。
+- 本机未检测到 PlantUML 可执行文件或 `plantuml.jar`，因此 `.puml` **未渲染 PNG/SVG**；不冒称已出图。draw.io 文件可直接打开，无需本机 PlantUML。
