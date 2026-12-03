@@ -1,0 +1,41 @@
+@startuml component-diagram
+title StudyAgent 组件图（G6）：接口与端口
+skinparam componentStyle rectangle
+
+component "CMP-01 Web UI\nChatController" as UI
+component "CMP-02 Agent Core\nAgentLoop + ToolRegistry + ProposalCoordinator" as AG
+component "CMP-03 LLM Adapter\nOpenAICompatibleLLM" as LLM
+component "CMP-04 Tool Suite\nGetAssignments/GetTasks/CreateTask" as TOOLS
+component "CMP-05 Confirmation Store\nConfirmationStore" as CONF
+component "CMP-06 SQLite Persistence\nRepositories + schema" as DATA
+component "CMP-07 JSONL Logger\nExecutionLogger" as LOG
+
+() "IAgentService" as IAS
+() "ILLMClient" as ILLM
+() "ITool" as ITOOL
+() "IConfirmationStore" as ICONF
+() "ITaskRepository" as ITASK
+() "IAssignmentRepository" as IASG
+() "IExecutionLogger" as ILOG
+
+AG -- IAS
+UI ..> IAS : p-service
+LLM -- ILLM
+AG ..> ILLM : p-llm
+TOOLS -- ITOOL
+AG ..> ITOOL : p-tool
+CONF -- ICONF
+AG ..> ICONF : p-confirm
+TOOLS ..> ICONF
+DATA -- ITASK
+DATA -- IASG
+TOOLS ..> ITASK : p-data
+TOOLS ..> IASG : p-data
+LOG -- ILOG
+AG ..> ILOG : p-log
+
+note right of AG
+  所有跨组件调用经接口/端口；
+  UI 不直接依赖 SQLite/ConfirmationStore。
+end note
+@enduml

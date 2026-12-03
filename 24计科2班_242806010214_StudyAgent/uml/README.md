@@ -1,7 +1,7 @@
 # StudyAgent UML 模型
 
 > 建模计划：[00-plan/model-plan.md](00-plan/model-plan.md) ｜ 需求：[docs/04-需求规格说明.md](../docs/04-需求规格说明.md)
-> 当前完成 G0–G5；G6 为可选架构视图。
+> 当前完成 G0–G6；G6 为可选架构视图。
 
 ## 产物索引
 
@@ -34,7 +34,11 @@
 | G5 | [05-data/data-model.md](05-data/data-model.md) | 表/字段/主外键/3NF/数据字典 |
 | G5 | [05-data/erd.puml](05-data/erd.puml) | 鸦爪 ERD 语义源 |
 | G5 | [05-data/erd.drawio](05-data/erd.drawio) | ERD draw.io 审阅件 |
-| G6 | 06-architecture/（包/组件/部署） | 可选，未做 |
+| G6 | [06-architecture/architecture-model.md](06-architecture/architecture-model.md) | 包/组件/部署、接口/端口、NFR 落点 |
+| G6 | [06-architecture/package-diagram.puml](06-architecture/package-diagram.puml) | 包图语义源 |
+| G6 | [06-architecture/component-diagram.puml](06-architecture/component-diagram.puml) | 组件图语义源 |
+| G6 | [06-architecture/deployment-diagram.puml](06-architecture/deployment-diagram.puml) | 部署图语义源 |
+| G6 | [06-architecture/architecture.drawio](06-architecture/architecture.drawio) | 三页 draw.io 审阅件 |
 
 ## 阅读顺序
 
@@ -45,7 +49,8 @@
 5. `03-interaction/interaction-model.md`：顺序图消息表、VOPC 与扩展流。
 6. `04-behavior/behavior-model.md`：活动图/状态机与跨图一致性。
 7. `05-data/data-model.md`：表、字段、主键/唯一约束、3NF。
-8. `99-trace/traceability.md`：需求到模型的追踪。
+8. `06-architecture/architecture-model.md`：包/组件/部署与接口。
+9. `99-trace/traceability.md`：需求到模型的追踪。
 
 ## 图源与审阅件
 
