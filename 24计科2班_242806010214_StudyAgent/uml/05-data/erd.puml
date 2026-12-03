@@ -1,0 +1,48 @@
+@startuml erd
+title StudyAgent ERD（鸦爪；assignments / tasks）
+hide methods
+hide stereotypes
+skinparam linetype ortho
+
+entity "ASSIGNMENTS" as ASSIGNMENTS {
+  * assignment_id : INTEGER <<PK>>
+  --
+  course : TEXT NOT NULL
+  title : TEXT NOT NULL
+  description : TEXT NOT NULL DEFAULT ''
+  due_at : TEXT NOT NULL
+  status : TEXT NOT NULL
+  created_at : TEXT NOT NULL
+  updated_at : TEXT NOT NULL
+}
+
+entity "TASKS" as TASKS {
+  * task_id : INTEGER <<PK>>
+  --
+  title : TEXT NOT NULL
+  course : TEXT NOT NULL
+  due_at : TEXT NOT NULL
+  priority : TEXT NOT NULL
+  status : TEXT NOT NULL
+  created_at : TEXT NOT NULL
+  updated_at : TEXT NOT NULL
+}
+
+note right of ASSIGNMENTS
+  PK: assignment_id
+  status ∈ {pending, submitted}
+  due_at: YYYY-MM-DD
+end note
+
+note right of TASKS
+  PK: task_id
+  UNIQUE (title, course, due_at)  -- ux_tasks_dedupe
+  priority ∈ {high, medium, low}
+  status ∈ {todo, doing, done}
+end note
+
+note bottom of TASKS
+  两表无 FK：作业是只读输入，待办是用户产物；
+  course/title 只是语义关联。Proposal/Session 不落表。
+end note
+@enduml

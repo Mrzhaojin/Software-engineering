@@ -1,7 +1,7 @@
 # StudyAgent UML 模型
 
 > 建模计划：[00-plan/model-plan.md](00-plan/model-plan.md) ｜ 需求：[docs/04-需求规格说明.md](../docs/04-需求规格说明.md)
-> 当前完成 G0–G4；G5–G6 见计划表。
+> 当前完成 G0–G5；G6 为可选架构视图。
 
 ## 产物索引
 
@@ -31,8 +31,10 @@
 | G4 | [04-behavior/activity-UC-04-create.drawio](04-behavior/activity-UC-04-create.drawio) | UC-04 活动图 draw.io 审阅件 |
 | G4 | [04-behavior/state-Proposal.puml](04-behavior/state-Proposal.puml) | Proposal 生命周期语义源 |
 | G4 | [04-behavior/state-Proposal.drawio](04-behavior/state-Proposal.drawio) | Proposal 状态机 draw.io 审阅件 |
-| G5 | 05-data/（ERD） | 待做 |
-| G6 | 06-architecture/（包/组件/部署） | 可选，待做 |
+| G5 | [05-data/data-model.md](05-data/data-model.md) | 表/字段/主外键/3NF/数据字典 |
+| G5 | [05-data/erd.puml](05-data/erd.puml) | 鸦爪 ERD 语义源 |
+| G5 | [05-data/erd.drawio](05-data/erd.drawio) | ERD draw.io 审阅件 |
+| G6 | 06-architecture/（包/组件/部署） | 可选，未做 |
 
 ## 阅读顺序
 
@@ -42,7 +44,8 @@
 4. `02-static/class-model.md`：类清单、属性/操作、关系判定、模式落点。
 5. `03-interaction/interaction-model.md`：顺序图消息表、VOPC 与扩展流。
 6. `04-behavior/behavior-model.md`：活动图/状态机与跨图一致性。
-7. `99-trace/traceability.md`：需求到模型的追踪。
+7. `05-data/data-model.md`：表、字段、主键/唯一约束、3NF。
+8. `99-trace/traceability.md`：需求到模型的追踪。
 
 ## 图源与审阅件
 
