@@ -1,11 +1,11 @@
 # StudyAgent 追踪矩阵
 
-> 当前阶段：G1 用例、G2 类模型、G3 交互、G4 行为模型完成；G5 ER 列标注 TBD。
+> 当前阶段：G1 用例、G2 类模型、G3 交互、G4 行为、G5 ERD 完成；G6 可选。
 > 需求基线：[docs/04-需求规格说明.md](../../docs/04-需求规格说明.md)
 
 ## 1. REQ → UC → 规格
 
-| REQ | 需求摘要 | UC | 用例规格 | 类（G2） | 顺序图（G3） | 活动/状态（G4） | ER（G5） |
+| REQ | 需求摘要 | UC | 用例规格 | 类（G2） | 顺序图（G3） | 活动/状态（G4） | ERD/表（G5） |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | REQ-01 | 自然语言交互 | UC-01/02/03/04 | 四个规格 | ChatController、AgentLoop、LLMClient、ToolRegistry | sequence-UC-03/04 | activity-agent-loop | TBD |
 | REQ-02 | 查询课程作业 | UC-01 | `specs/UC-01-查询课程作业.md` | GetAssignmentsTool、AssignmentRepository、Assignment | sequence-UC-03 | activity-agent-loop | assignments |
