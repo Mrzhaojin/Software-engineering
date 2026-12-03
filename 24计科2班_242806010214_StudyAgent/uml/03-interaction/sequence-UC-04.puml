@@ -1,0 +1,61 @@
+@startuml sequence-UC-04
+title 顺序图：StudyAgent / UC-04 创建待办（基本流：提案→确认→写入）
+
+actor "学生" as S
+boundary "ChatController" as UI
+control "AgentLoop" as A
+control "LLMClient" as L
+control "ToolRegistry" as R
+control "CreateTaskTool" as CT
+entity "TaskRepository" as TR
+control "ProposalCoordinator" as PC
+control "ConfirmationStore" as CS
+
+S -> UI : M1 明确要求创建待办
+UI -> A : M2 runTurn(sessionId, message)
+activate A
+A -> L : M3 chat(messages, tools)
+L --> A : tool_calls [create_task(args)]
+A -> R : M4 dispatch(create_task, args)
+R -> CT : M5 execute(ctx, args)
+CT -> TR : M6 findDuplicate(title, course, dueAt)
+TR --> CT : none
+CT --> R : ToolResult CONFIRMATION_REQUIRED（未写库）
+R --> A : ToolResult
+A -> PC : M7 registerFromToolCall(sessionId, args)
+PC -> CS : M8 propose(sessionId, [args])
+CS --> PC : Proposal(proposalId, TTL)
+PC --> A : proposal
+A -> L : M9 chat(tool result + proposal)
+L --> A : 请确认 proposal
+A --> UI : AgentTurnResult + proposal
+UI --> S : 计划卡片(proposal_id)
+
+S -> UI : M10 确认创建(proposalId)
+UI -> A : M11 confirm(sessionId, proposalId)
+A -> PC : M12 confirm(sessionId, proposalId)
+PC -> CS : M13 confirm(sessionId, proposalId)
+CS --> PC : status=confirmed
+A -> L : M14 chat(confirmed items)
+L --> A : tool_calls [create_task 逐字段一致]
+A -> R : M15 dispatch(create_task, exact args)
+R -> CT : M16 execute(ctx, exact args)
+CT -> TR : M17 findDuplicate(title, course, dueAt)
+TR --> CT : none
+CT -> TR : M18 insert(draft)
+TR --> CT : Task(task_id)
+CT --> R : ToolResult ok
+R --> A : ToolResult
+A -> PC : M19 consume(proposalId, index)
+PC -> CS : M20 consume(proposalId, index)
+A -> L : M21 chat(tool result)
+L --> A : final reply
+A --> UI : AgentTurnResult
+deactivate A
+UI --> S : 已创建 task_id
+
+note right of CS
+  未确认前不写库；提案条目一次性消费，TTL 600 秒。
+  拒绝/重复/过期/内容不一致见扩展图与 interaction-model.md。
+end note
+@enduml

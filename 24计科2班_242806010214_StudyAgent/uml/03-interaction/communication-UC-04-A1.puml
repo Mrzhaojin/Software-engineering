@@ -1,0 +1,24 @@
+@startuml communication-UC-04-A1
+title 通信图：StudyAgent / UC-04-A1 拒绝待办提案（与 sequence-UC-04-A1 同场景）
+skinparam linetype ortho
+
+object "学生" as S
+object ":ChatController" as UI
+object ":AgentLoop" as A
+object ":ProposalCoordinator" as PC
+object ":ConfirmationStore" as CS
+
+S -- UI : 1 拒绝提案(proposalId)
+UI -- A : 2 reject(sessionId, proposalId)
+A -- PC : 3 reject(sessionId, proposalId)
+PC -- CS : 4 reject(sessionId, proposalId)
+CS --> PC : 5 status=rejected
+PC --> A : 6 rejected
+A --> UI : 7 未创建
+UI --> S : 8 已拒绝，未写库
+
+note right of CS
+  与 sequence-UC-04-A1 同对象、同消息、同顺序；
+  编号 1..8 表达通信顺序，非生命线时间轴。
+end note
+@enduml

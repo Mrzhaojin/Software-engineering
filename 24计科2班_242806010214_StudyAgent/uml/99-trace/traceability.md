@@ -1,25 +1,25 @@
 # StudyAgent 追踪矩阵
 
-> 当前阶段：G1 用例、G2 类模型完成；G3–G5 列标注 TBD，不伪造下游模型。
+> 当前阶段：G1 用例、G2 类模型、G3 交互模型完成；G4–G5 列标注 TBD，不伪造下游模型。
 > 需求基线：[docs/04-需求规格说明.md](../../docs/04-需求规格说明.md)
 
 ## 1. REQ → UC → 规格
 
 | REQ | 需求摘要 | UC | 用例规格 | 类（G2） | 顺序图（G3） | 活动/状态（G4） | ER（G5） |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| REQ-01 | 自然语言交互 | UC-01/02/03/04 | 四个规格 | ChatController、AgentLoop、LLMClient、ToolRegistry | TBD | TBD | TBD |
-| REQ-02 | 查询课程作业 | UC-01 | `specs/UC-01-查询课程作业.md` | GetAssignmentsTool、AssignmentRepository、Assignment | TBD | TBD | assignments |
-| REQ-03 | 查询待办任务 | UC-02 | `specs/UC-02-查询待办任务.md` | GetTasksTool、TaskRepository、Task | TBD | TBD | tasks |
-| REQ-04 | 生成学习计划 | UC-03 | `specs/UC-03-生成学习计划.md` | AgentLoop、GetAssignmentsTool、GetTasksTool、LLMClient | TBD | TBD | assignments/tasks |
-| REQ-05 | 登记创建提案 | UC-04 | `specs/UC-04-创建待办.md` | ProposalCoordinator、ConfirmationStore、Proposal | TBD | Proposal 状态机 | — |
-| REQ-06 | 确认后写入 | UC-04 | `specs/UC-04-创建待办.md` | CreateTaskTool、TaskRepository、Proposal | TBD | Proposal 状态机 | tasks |
-| REQ-07 | 拒绝不写库 | UC-04.A1 | `specs/UC-04-创建待办.md` | ConfirmationStore、Proposal | TBD | Proposal 状态机 | — |
-| REQ-08 | 多步组合 | UC-03、UC-04 | 两个规格 | AgentLoop、ToolRegistry | TBD | 活动图 | — |
-| REQ-09 | 多轮上下文 | UC-03.A3、UC-04 | 两个规格 | AgentLoop（SessionStore 支撑） | TBD | — | — |
+| REQ-01 | 自然语言交互 | UC-01/02/03/04 | 四个规格 | ChatController、AgentLoop、LLMClient、ToolRegistry | sequence-UC-03/04 | TBD | TBD |
+| REQ-02 | 查询课程作业 | UC-01 | `specs/UC-01-查询课程作业.md` | GetAssignmentsTool、AssignmentRepository、Assignment | sequence-UC-03 | TBD | assignments |
+| REQ-03 | 查询待办任务 | UC-02 | `specs/UC-02-查询待办任务.md` | GetTasksTool、TaskRepository、Task | sequence-UC-03 | TBD | tasks |
+| REQ-04 | 生成学习计划 | UC-03 | `specs/UC-03-生成学习计划.md` | AgentLoop、GetAssignmentsTool、GetTasksTool、LLMClient | sequence-UC-03 | TBD | assignments/tasks |
+| REQ-05 | 登记创建提案 | UC-04 | `specs/UC-04-创建待办.md` | ProposalCoordinator、ConfirmationStore、Proposal | sequence-UC-04 | Proposal 状态机 | — |
+| REQ-06 | 确认后写入 | UC-04 | `specs/UC-04-创建待办.md` | CreateTaskTool、TaskRepository、Proposal | sequence-UC-04 | Proposal 状态机 | tasks |
+| REQ-07 | 拒绝不写库 | UC-04.A1 | `specs/UC-04-创建待办.md` | ConfirmationStore、Proposal | sequence-UC-04-A1 + communication | Proposal 状态机 | — |
+| REQ-08 | 多步组合 | UC-03、UC-04 | 两个规格 | AgentLoop、ToolRegistry | sequence-UC-03/04 | 活动图 | — |
+| REQ-09 | 多轮上下文 | UC-03.A3、UC-04 | 两个规格 | AgentLoop（SessionStore 支撑） | sequence-UC-03（note） | — | — |
 | REQ-10 | 执行日志 | UC-01/02/03/04 | 四个规格 | AgentLoop、ExecutionLogger（支撑） | — | — | — |
-| REQ-11 | 异常与防注入 | UC-01.A3/A4、UC-02.A2、UC-04.A4–A6 | 相关规格 | AbstractTool、ConfirmationStore、ToolError | TBD | — | — |
-| REQ-12 | 重复创建防护 | UC-04.A3 | `specs/UC-04-创建待办.md` | CreateTaskTool、TaskRepository | TBD | — | tasks |
-| REQ-13 | 越权/删除拒绝 | UC-04.A7 | `specs/UC-04-创建待办.md` | ToolRegistry（无删除工具） | TBD | — | — |
+| REQ-11 | 异常与防注入 | UC-01.A3/A4、UC-02.A2、UC-04.A4–A6 | 相关规格 | AbstractTool、ConfirmationStore、ToolError | sequence-UC-04/A1 | — | — |
+| REQ-12 | 重复创建防护 | UC-04.A3 | `specs/UC-04-创建待办.md` | CreateTaskTool、TaskRepository | sequence-UC-04（M6 分支） | — | tasks |
+| REQ-13 | 越权/删除拒绝 | UC-04.A7 | `specs/UC-04-创建待办.md` | ToolRegistry（无删除工具） | — | — | — |
 
 ## 2. NFR 追踪
 

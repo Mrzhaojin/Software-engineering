@@ -1,0 +1,41 @@
+@startuml sequence-UC-03
+title 顺序图：StudyAgent / UC-03 生成学习计划（基本流）
+
+actor "学生" as S
+boundary "ChatController" as UI
+control "AgentLoop" as A
+control "LLMClient" as L
+control "ToolRegistry" as R
+control "GetAssignmentsTool" as GA
+control "GetTasksTool" as GT
+entity "AssignmentRepository" as AR
+entity "TaskRepository" as TR
+
+S -> UI : M1 提交计划请求(课程/可用时间)
+UI -> A : M2 runTurn(sessionId, message)
+activate A
+A -> L : M3 chat(messages, tools)
+L --> A : tool_calls [get_assignments, get_tasks]
+A -> R : M4 dispatch(get_assignments, args)
+R -> GA : M5 execute(ctx, args)
+GA -> AR : M6 find(course, dueBefore)
+AR --> GA : assignments
+GA --> R : ToolResult
+R --> A : ToolResult
+A -> R : M7 dispatch(get_tasks, args)
+R -> GT : M8 execute(ctx, args)
+GT -> TR : M9 list(status, course)
+TR --> GT : tasks
+GT --> R : ToolResult
+R --> A : ToolResult
+A -> L : M10 chat(messages + tool results)
+L --> A : plan text
+A --> UI : AgentTurnResult(plan)
+deactivate A
+UI --> S : 计划 + 数据来源
+
+note right of A
+  只读用例：不调用 create_task，不写库。
+  若 assignments/tasks 为空，在回答中说明，不编造。
+end note
+@enduml
