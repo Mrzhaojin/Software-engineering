@@ -1,0 +1,29 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+
+actor "学生" as Student
+
+rectangle "StudyAgent 智能学习助理" {
+  usecase "查询课程作业" as UC01
+  usecase "查询待办任务" as UC02
+  usecase "生成学习计划" as UC03
+  usecase "创建待办" as UC04
+}
+
+Student --> UC01
+Student --> UC02
+Student --> UC03
+Student --> UC04
+
+UC03 ..> UC01 : <<include>>
+UC03 ..> UC02 : <<include>>
+
+note right of UC04
+  基本流：提出提案 → 用户确认 → 写入
+  扩展流：拒绝 / 过期 / 重复 /
+          非法参数 / 工具失败 / 越权
+end note
+
+@enduml
