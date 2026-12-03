@@ -9,11 +9,11 @@ StudyAgent 是一个单 Agent 应用：用户用自然语言提出学习需求�
 
 | 项目 | 内容 |
 | --- | --- |
-| 当前阶段 | 阶段 6：G3 交互模型（2026-12-03） |
+| 当前阶段 | 阶段 7：G4 行为模型（2026-12-03） |
 | 界面 | 轻量 Web（计划卡片 + 确认/拒绝按钮） |
-| 已完成 | 接口/数据库设计、3 个工具、AgentLoop、Web、45 条 pytest；G0 计划、G1 用例、G2 类模型、G3 顺序图/通信图与消息表 |
-| 下一步 | G4 活动图/状态机图 → G5 ERD；然后用真实模型跑 20 例评估 |
-| 待完成 | G4–G5 模型、20 例真实评估、`AI_DEV_LOG.md`、实验报告、答辩材料 |
+| 已完成 | 接口/数据库设计、3 个工具、AgentLoop、Web、45 条 pytest；G0 计划、G1 用例、G2 类模型、G3 顺序/通信、G4 活动/状态模型 |
+| 下一步 | G5 ERD（assignments/tasks）→ 真实模型 20 例评估 |
+| 待完成 | G5 ERD、20 例真实评估、`AI_DEV_LOG.md`、实验报告、答辩材料 |
 | 合格线 | 20 例端到端评估 ≥ 16 例通过；未经确认的写入次数 = 0；工具故障不得编造成功 |
 
 > 本 README 随实验推进更新；当前可运行数据库、Agent 与 Web 聊天；真实模型 20 例评估尚未开始。
@@ -81,7 +81,7 @@ StudyAgent 是一个单 Agent 应用：用户用自然语言提出学习需求�
 ├── tests/              # 45 条 pytest（已通过）
 ├── eval/               # 20 例评估任务、实际回复与工具轨迹（待补）
 ├── docs/               # 需求、接口、数据库、Agent 设计与报告
-├── uml/                # 建模计划、用例、类图、顺序图/通信图、后续 ERD
+├── uml/                # 建模计划、用例、类图、顺序/通信、活动/状态、后续 ERD
 ├── logs/               # 运行时 JSONL 日志（不提交）
 └── AI_DEV_LOG.md       # 关键 AI 协作记录（待补）
 ```
@@ -165,6 +165,8 @@ python -m pytest
 - [uml/03-interaction/interaction-model.md](uml/03-interaction/interaction-model.md)：G3 顺序图消息表、VOPC、拒绝扩展流与通信图。
 - [uml/03-interaction/sequence-diagrams.drawio](uml/03-interaction/sequence-diagrams.drawio)：UC-03/UC-04 顺序图 draw.io 审阅件。
 - [uml/03-interaction/sequence-UC-04-A1.drawio](uml/03-interaction/sequence-UC-04-A1.drawio) / [communication-UC-04-A1.drawio](uml/03-interaction/communication-UC-04-A1.drawio)：拒绝扩展流的顺序图与等价通信图。
+- [uml/04-behavior/behavior-model.md](uml/04-behavior/behavior-model.md)：G4 活动图/状态机、动作表、转移表与自检。
+- [uml/04-behavior/state-Proposal.drawio](uml/04-behavior/state-Proposal.drawio) / [activity-UC-04-create.drawio](uml/04-behavior/activity-UC-04-create.drawio)：行为模型 draw.io 审阅件。
 - [docs/schemas/](docs/schemas/)：机器可读的输入、输出与统一信封 schema。
 
 ## 12. 参考

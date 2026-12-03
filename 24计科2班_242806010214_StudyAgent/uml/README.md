@@ -1,7 +1,7 @@
 # StudyAgent UML 模型
 
 > 建模计划：[00-plan/model-plan.md](00-plan/model-plan.md) ｜ 需求：[docs/04-需求规格说明.md](../docs/04-需求规格说明.md)
-> 当前完成 G0–G3；G4–G6 见计划表。
+> 当前完成 G0–G4；G5–G6 见计划表。
 
 ## 产物索引
 
@@ -25,7 +25,12 @@
 | G3 | [03-interaction/sequence-UC-04-A1.drawio](03-interaction/sequence-UC-04-A1.drawio) | 拒绝扩展流 draw.io 审阅件 |
 | G3 | [03-interaction/communication-UC-04-A1.puml](03-interaction/communication-UC-04-A1.puml) | 通信图等价校验 |
 | G3 | [03-interaction/communication-UC-04-A1.drawio](03-interaction/communication-UC-04-A1.drawio) | 通信图 draw.io 审阅件 |
-| G4 | 04-behavior/（活动/状态） | 待做 |
+| G4 | [04-behavior/behavior-model.md](04-behavior/behavior-model.md) | 活动/状态模型、动作表、转移表、自检 |
+| G4 | [04-behavior/activity-agent-loop.puml](04-behavior/activity-agent-loop.puml) | AgentLoop 工具循环语义源 |
+| G4 | [04-behavior/activity-UC-04-create.puml](04-behavior/activity-UC-04-create.puml) | UC-04 创建流程语义源 |
+| G4 | [04-behavior/activity-UC-04-create.drawio](04-behavior/activity-UC-04-create.drawio) | UC-04 活动图 draw.io 审阅件 |
+| G4 | [04-behavior/state-Proposal.puml](04-behavior/state-Proposal.puml) | Proposal 生命周期语义源 |
+| G4 | [04-behavior/state-Proposal.drawio](04-behavior/state-Proposal.drawio) | Proposal 状态机 draw.io 审阅件 |
 | G5 | 05-data/（ERD） | 待做 |
 | G6 | 06-architecture/（包/组件/部署） | 可选，待做 |
 
@@ -36,7 +41,8 @@
 3. `01-use-case/specs/`：每个用例的事件流与扩展流。
 4. `02-static/class-model.md`：类清单、属性/操作、关系判定、模式落点。
 5. `03-interaction/interaction-model.md`：顺序图消息表、VOPC 与扩展流。
-6. `99-trace/traceability.md`：需求到模型的追踪。
+6. `04-behavior/behavior-model.md`：活动图/状态机与跨图一致性。
+7. `99-trace/traceability.md`：需求到模型的追踪。
 
 ## 图源与审阅件
 
