@@ -10,15 +10,10 @@ from agent.llm import AssistantMessage, LLMClient, LLMError, ToolCall
 from agent.logger import JsonlLogger
 from agent.prompts import build_system_prompt
 from agent.session import SessionStore
-from tools import TOOL_DEFINITIONS, create_task, get_assignments, get_tasks
+from agent.proposal_coordinator import ProposalCoordinator
+from tools import TOOL_DEFINITIONS, ToolRegistry, build_default_registry
 from tools.context import ToolContext
 from tools.errors import ToolError, error_envelope
-
-TOOL_FUNCS = {
-    "get_assignments": get_assignments,
-    "get_tasks": get_tasks,
-    "create_task": create_task,
-}
 
 
 class _NullLogger:
@@ -56,9 +51,13 @@ class AgentLoop:
         logger: Any | None = None,
         *,
         max_steps: int = 8,
+        tool_registry: ToolRegistry | None = None,
+        proposals: ProposalCoordinator | None = None,
     ) -> None:
         self.llm = llm
         self.confirmations = confirmations
+        self.tools = tool_registry or build_default_registry()
+        self.proposals = proposals or ProposalCoordinator(confirmations)
         self.sessions = sessions or SessionStore()
         self.logger = logger or _NullLogger()
         self.max_steps = max(1, max_steps)
@@ -119,7 +118,7 @@ class AgentLoop:
                 step=step,
                 model=self.model_name,
                 message_count=len(messages),
-                tools=list(TOOL_FUNCS),
+                tools=self.tools.names(),
             )
             started = time.perf_counter()
             try:
@@ -195,12 +194,12 @@ class AgentLoop:
                     if code in {"CONFIRMATION_REQUIRED", "CONFIRMATION_EXPIRED"}:
                         try:
                             if proposal_id is None:
-                                proposal = self.confirmations.propose(
-                                    session_id, [arguments]
+                                proposal = self.proposals.propose(
+                                    session_id, arguments
                                 )
                                 proposal_id = proposal.proposal_id
                             else:
-                                proposal = self.confirmations.append(
+                                proposal = self.proposals.append(
                                     proposal_id, arguments
                                 )
                             result["error"].setdefault("details", {})[
@@ -276,15 +275,7 @@ class AgentLoop:
         )
 
     def _dispatch(self, name: str, arguments: dict[str, Any], ctx: ToolContext) -> dict:
-        func = TOOL_FUNCS.get(name)
-        if func is None:
-            return error_envelope("INVALID_ARGUMENT", f"未知工具：{name}")
-        try:
-            return func(ctx, **arguments)
-        except TypeError as exc:
-            return error_envelope("INVALID_ARGUMENT", f"工具参数不匹配：{exc}")
-        except Exception:
-            return error_envelope("INTERNAL_ERROR", "工具执行时发生内部错误")
+        return self.tools.dispatch(name, arguments, ctx)
 
     def _parse_arguments(self, call: ToolCall) -> tuple[dict[str, Any], str | None]:
         try:
@@ -318,11 +309,11 @@ class AgentLoop:
         self, proposal_id: str | None, event: dict[str, Any] | None
     ) -> dict[str, Any] | None:
         if proposal_id:
-            view = self.confirmations.get(proposal_id)
+            view = self.proposals.get(proposal_id)
             if view is not None:
                 return view
         if event and event.get("proposal_id"):
-            return self.confirmations.get(event["proposal_id"])
+            return self.proposals.get(event["proposal_id"])
         return None
 
     def _event_prompt(

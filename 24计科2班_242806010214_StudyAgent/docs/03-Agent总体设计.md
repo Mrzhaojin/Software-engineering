@@ -2,7 +2,7 @@
 
 > 项目：StudyAgent ｜ 版本：0.1 ｜ 日期：2026-12-02
 > 对应指导书：4.1–4.5、P3-F01～F09、附录 C
-> 状态：Agent 循环与轻量 Web 已实现，45 条 pytest 通过；真实模型 20 例评估待做。
+> 状态：按 G2/G6 目标重构完成（Repository、Tool 类、Registry、ProposalCoordinator），53 条 pytest 通过；真实模型 20 例评估待做。
 
 ## 1. 目标与边界
 
@@ -21,13 +21,11 @@ Flask app.py（/api/chat、/api/confirm、/api/execute、/api/reject）
         │
         ▼
 AgentLoop（agent/loop.py）
-  ├── LLM 客户端（agent/llm.py）── DeepSeek / 任意 OpenAI 兼容接口
+  ├── LLMClient（agent/llm.py）── DeepSeek / 任意 OpenAI 兼容接口
   ├── SessionStore（agent/session.py）── 会话历史与上下文
-  ├── ConfirmationStore（runtime/confirmations.py）── 提案、确认、TTL、一次性消费
-  ├── 工具分发 ── tools/assignments.py、tools/tasks.py
-  │                     │
-  │                     ▼
-  │                  SQLite（assignments / tasks）
+  ├── ToolRegistry（tools/registry.py）─→ Tool 类（tools/base.py + assignments/tasks）
+  ├── ProposalCoordinator（agent/proposal_coordinator.py）─→ ConfirmationStore（runtime/confirmations.py）
+  ├── Repository 接口 + SQLite 实现（db/repositories.py）── assignments / tasks
   └── JSONL 日志（logs/agent.jsonl）── 模型调用、工具入参/出参、耗时、错误
 ```
 
@@ -69,12 +67,16 @@ sequenceDiagram
 | 组件 | 职责 | 不负责 |
 | --- | --- | --- |
 | `app.py` | 路由、会话 ID、连接 SQLite、调用 AgentLoop、返回 JSON | 业务规则、模型推理 |
-| `agent/loop.py` | 消息循环、工具分发、提案登记、错误回填、步数上限 | 直接写 SQL |
+| `agent/loop.py` | 消息循环、调用 ToolRegistry、错误回填、步数上限 | 直接写 SQL、直接拼工具实现 |
+| `agent/proposal_coordinator.py` | 提案登记/确认/拒绝/消费的应用层门面 | 持久化、SQL |
 | `agent/llm.py` | OpenAI 兼容的 `/chat/completions` 调用、工具调用解析 | 工具选择策略 |
 | `agent/prompts.py` | 系统提示：事实约束、确认流程、反注入 | 运行时状态 |
 | `agent/session.py` | 会话历史、最近 60 条消息、跨轮上下文 | 持久化（当前为内存） |
 | `runtime/confirmations.py` | proposal、确认/拒绝、TTL、条目消费、proposal_id | 业务 SQL |
-| `tools/*` | 参数校验、SQL 查询/写入、统一错误信封 | 自然语言理解、确认判定 |
+| `tools/base.py` | Tool 协议 + AbstractTool 模板方法 + 统一错误信封 | 具体 SQL、业务规则 |
+| `tools/registry.py` | 工具注册、查找、dispatch | 参数规范化 |
+| `tools/assignments.py` / `tools/tasks.py` | 三个 Tool 类：校验、调用仓储、确认写入 | 自然语言理解、确认判定 |
+| `db/repositories.py` | Repository 接口 + SQLite 适配器，封装全部 SQL | 业务规则、HTTP |
 | `db/*` | schema、seed、连接、初始化 | 业务逻辑 |
 
 ## 5. 两阶段 `create_task` 与提案
@@ -153,7 +155,7 @@ sequenceDiagram
 
 ## 12. 测试与当前状态
 
-- 45 条 pytest：数据库 5、工具 18、Agent 循环 13、Web 接口 9。
+- 53 条 pytest：数据库 5、工具 18、Agent 循环 13、Web 接口 9、架构/仓储 8。
 - Agent 循环与 Web 测试使用脚本化 LLM（`ScriptedLLM`）验证消息格式、工具分发、确认/拒绝/重复/过期/错误路径；**这不等于真实模型 20 例评估**。
 - 真实模型评估需要配置 `DEEPSEEK_API_KEY`，按附录 C 的 20 例逐条执行并保存日志与结论。
 
