@@ -1,7 +1,7 @@
 # StudyAgent UML 模型
 
 > 建模计划：[00-plan/model-plan.md](00-plan/model-plan.md) ｜ 需求：[docs/04-需求规格说明.md](../docs/04-需求规格说明.md)
-> 当前完成 G0–G1；G2–G6 见计划表。
+> 当前完成 G0–G2；G3–G6 见计划表。
 
 ## 产物索引
 
@@ -12,9 +12,11 @@
 | G1 | [01-use-case/use-case-diagram.puml](01-use-case/use-case-diagram.puml) | PlantUML 语义源 |
 | G1 | [01-use-case/use-case-diagram.drawio](01-use-case/use-case-diagram.drawio) | draw.io 审阅件，可直接编辑/导出 |
 | G1 | [01-use-case/specs/](01-use-case/specs/) | 4 个用例规格 |
-| G1 | [99-trace/traceability.md](99-trace/traceability.md) | REQ→UC 完成，下游 TBD |
+| G1 | [99-trace/traceability.md](99-trace/traceability.md) | REQ→UC→类 完成，顺序/ERD TBD |
 | G1 | [99-trace/issues.md](99-trace/issues.md) | 7 个 TBD |
-| G2 | 02-static/（类图） | 待做 |
+| G2 | [02-static/class-model.md](02-static/class-model.md) | 目标类模型（现有/重构/新增） |
+| G2 | [02-static/class-diagram.puml](02-static/class-diagram.puml) | PlantUML 语义源 |
+| G2 | [02-static/class-diagram.drawio](02-static/class-diagram.drawio) | draw.io 审阅件 |
 | G3 | 03-interaction/（顺序图） | 待做 |
 | G4 | 04-behavior/（活动/状态） | 待做 |
 | G5 | 05-data/（ERD） | 待做 |
@@ -25,7 +27,8 @@
 1. `00-plan/model-plan.md`：范围、假设、图清单。
 2. `01-use-case/use-case-model.md`：参与者、用例、关系、REQ→UC。
 3. `01-use-case/specs/`：每个用例的事件流与扩展流。
-4. `99-trace/traceability.md`：需求到模型的追踪。
+4. `02-static/class-model.md`：类清单、属性/操作、关系判定、模式落点。
+5. `99-trace/traceability.md`：需求到模型的追踪。
 
 ## 图源与审阅件
 

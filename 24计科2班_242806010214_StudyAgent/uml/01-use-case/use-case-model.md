@@ -29,6 +29,7 @@
 - PlantUML 语义源：[use-case-diagram.puml](use-case-diagram.puml)
 - draw.io 审阅件：[use-case-diagram.drawio](use-case-diagram.drawio)（可直接在 DSH 右侧栏打开、拖拽、导出 PNG/SVG；UC-03→UC-01/02 的虚线上标注 `<<include>>`，并附 include 图例）
 - 用例规格：`specs/UC-01-查询课程作业.md`、`specs/UC-02-查询待办任务.md`、`specs/UC-03-生成学习计划.md`、`specs/UC-04-创建待办.md`
+- 下游类模型：[../02-static/class-model.md](../02-static/class-model.md)
 
 ## 5. 关系说明
 

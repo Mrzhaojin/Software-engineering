@@ -9,11 +9,11 @@ StudyAgent 是一个单 Agent 应用：用户用自然语言提出学习需求�
 
 | 项目 | 内容 |
 | --- | --- |
-| 当前阶段 | 阶段 4：需求固化与 UML 建模（2026-12-03） |
+| 当前阶段 | 阶段 5：G2 类模型（2026-12-03） |
 | 界面 | 轻量 Web（计划卡片 + 确认/拒绝按钮） |
-| 已完成 | 接口/数据库设计、3 个工具、确认状态机、AgentLoop、Web、45 条 pytest；需求规格（`docs/04`）、G0 建模计划、G1 用例模型 |
-| 下一步 | G2 类图 → G3 顺序图 → G4 活动/状态 → G5 ERD；然后用真实模型跑 20 例评估 |
-| 待完成 | G2–G5 模型、20 例真实评估、`AI_DEV_LOG.md`、实验报告、答辩材料 |
+| 已完成 | 接口/数据库设计、3 个工具、AgentLoop、Web、45 条 pytest；需求规格、G0 计划、G1 用例模型、G2 目标类模型与类图 |
+| 下一步 | G3 顺序图（UC-03/UC-04）→ G4 活动/状态 → G5 ERD；然后用真实模型跑 20 例评估 |
+| 待完成 | G3–G5 模型、20 例真实评估、`AI_DEV_LOG.md`、实验报告、答辩材料 |
 | 合格线 | 20 例端到端评估 ≥ 16 例通过；未经确认的写入次数 = 0；工具故障不得编造成功 |
 
 > 本 README 随实验推进更新；当前可运行数据库、Agent 与 Web 聊天；真实模型 20 例评估尚未开始。
@@ -81,7 +81,7 @@ StudyAgent 是一个单 Agent 应用：用户用自然语言提出学习需求�
 ├── tests/              # 45 条 pytest（已通过）
 ├── eval/               # 20 例评估任务、实际回复与工具轨迹（待补）
 ├── docs/               # 需求、接口、数据库、Agent 设计与报告
-├── uml/                # 建模计划、用例模型、后续类图/顺序图/ERD
+├── uml/                # 建模计划、用例模型、类图、后续顺序图/ERD
 ├── logs/               # 运行时 JSONL 日志（不提交）
 └── AI_DEV_LOG.md       # 关键 AI 协作记录（待补）
 ```
@@ -160,6 +160,8 @@ python -m pytest
 - [docs/04-需求规格说明.md](docs/04-需求规格说明.md)：REQ/NFR、范围、验收与假设；建模的需求基线。
 - [uml/README.md](uml/README.md)：UML 产物索引；当前完成 G0–G1（用例模型与规格），G2–G5 待做。
 - [uml/01-use-case/use-case-diagram.drawio](uml/01-use-case/use-case-diagram.drawio)：用例图 draw.io 审阅件，可直接在 DSH 右侧栏打开/编辑/导出。
+- [uml/02-static/class-model.md](uml/02-static/class-model.md)：G2 目标类模型（现有/重构/新增、关系判定、模式落点）。
+- [uml/02-static/class-diagram.drawio](uml/02-static/class-diagram.drawio)：类图 draw.io 审阅件；PlantUML 语义源同目录。
 - [docs/schemas/](docs/schemas/)：机器可读的输入、输出与统一信封 schema。
 
 ## 12. 参考
