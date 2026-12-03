@@ -14,8 +14,8 @@
 
 | ID | 类 | B-C-E | 包/层 | 持久 | 状态 | 职责 |
 | --- | --- | --- | --- | --- | --- | --- |
-| C-01 | ChatController | Boundary | ui | 否 | 现有 | Flask 路由：聊天、确认、拒绝、执行；不写业务 SQL |
-| C-02 | AgentLoop | Control | agent | 否 | 重构 | 编排一轮对话：消息、LLM、工具、提案、结果 |
+| C-01 | ChatController | Boundary | ui | 否 | 现有 | Flask 路由：聊天、确认、拒绝、执行；确认/拒绝委托 AgentLoop，不直接依赖 store |
+| C-02 | AgentLoop | Control | agent | 否 | 重构 | 编排一轮对话；对控制器暴露 confirm/reject，内部委派 ProposalCoordinator |
 | C-03 | ToolRegistry | Control | agent | 否 | 新增 | 注册/解析/分发 Tool，替代 `TOOL_FUNCS` 字典 |
 | C-04 | ProposalCoordinator | Control | agent | 否 | 新增 | 把 `CONFIRMATION_REQUIRED` 的工具调用登记为 proposal |
 | C-05 | ConfirmationStore | Control | confirmation | 否（内存） | 重构 | 按会话保存 proposal、TTL、确认/拒绝/消费 |
@@ -61,7 +61,7 @@
 | --- | --- | --- | --- |
 | ChatController | `+ chat(sessionId, message)` | AgentTurnResult | UC-01～04 入口 |
 | ChatController | `+ confirm(sessionId, proposalId)` / `+ reject(...)` | AgentTurnResult | UC-04/A1 |
-| AgentLoop | `+ runTurn(sessionId, message, ctx, event?)` | AgentTurnResult | 全部用例 |
+| AgentLoop | `+ runTurn(...)` / `+ confirm(...)` / `+ reject(...)` | AgentTurnResult | 全部用例 |
 | AgentLoop | `- executeToolCall(call, ctx)` | ToolResult | P3-F06 |
 | ToolRegistry | `+ register(tool)` / `+ dispatch(name,args,ctx)` | void / ToolResult | P3-F06 |
 | ProposalCoordinator | `+ registerFromToolCall(sessionId,args)` | Proposal | UC-04 提案 |
@@ -71,31 +71,30 @@
 | AssignmentRepository | `+ find(course?, dueBefore?)` | List<Assignment> | UC-01 |
 | TaskRepository | `+ list(status?,course?)` / `+ findDuplicate(...)` / `+ insert(...)` | List<Task> / Task? / Task | UC-02/04 |
 
-## 5. 关系（R-01～R-21）
+## 5. 关系（R-01～R-20）
 
 | ID | 源端（多重性） | 关系 | 目标端（多重性） | 判定依据 |
 | --- | --- | --- | --- | --- |
-| R-01 | ChatController 1 | 关联 | AgentLoop 1 | 控制器持有编排器 |
-| R-02 | ChatController 1 | 关联 | ConfirmationStore 1 | 确认/拒绝直接操作提案 |
-| R-03 | AgentLoop 1 | 关联 | LLMClient 1 | 构造注入模型策略 |
-| R-04 | AgentLoop 1 | 关联 | ToolRegistry 1 | 构造注入工具注册表 |
-| R-05 | AgentLoop 1 | 关联 | ProposalCoordinator 1 | 提案登记委派 |
-| R-06 | ProposalCoordinator 1 | 关联 | ConfirmationStore 1 | 只通过 store 建/查提案 |
-| R-07 | ConfirmationStore 1 | 组合 | Proposal 0..* | store 创建并拥有提案；store 亡则提案亡 |
-| R-08 | Proposal 1 | 组合 | ProposalItem 1..* | 条目随提案生命周期 |
-| R-09 | ToolRegistry 1 | 聚合 | Tool 0..* | 工具可独立创建后注册 |
-| R-10 | AbstractTool | 实现 | Tool | 抽象工具实现工具契约 |
-| R-11 | GetAssignmentsTool | 泛化 | AbstractTool | is-a 抽象工具 |
-| R-12 | GetTasksTool | 泛化 | AbstractTool | 同上 |
-| R-13 | CreateTaskTool | 泛化 | AbstractTool | 同上 |
-| R-14 | OpenAICompatibleLLM | 实现 | LLMClient | 适配器实现模型契约 |
-| R-15 | GetAssignmentsTool 1 | 关联 | AssignmentRepository 1 | 构造注入，查询作业 |
-| R-16 | GetTasksTool 1 | 关联 | TaskRepository 1 | 查询待办 |
-| R-17 | CreateTaskTool 1 | 关联 | TaskRepository 1 | 查重/写入待办 |
-| R-18 | SqliteAssignmentRepository | 实现 | AssignmentRepository | SQLite 适配 |
-| R-19 | SqliteTaskRepository | 实现 | TaskRepository | SQLite 适配 |
-| R-20 | AssignmentRepository 1 | 依赖 | Assignment 0..* | 查询返回实体 |
-| R-21 | TaskRepository 1 | 依赖 | Task 0..* | 查询/写入实体 |
+| R-01 | ChatController 1 | 关联 | AgentLoop 1 | 控制器只持有编排器；确认/拒绝经 AgentLoop 委派 |
+| R-02 | AgentLoop 1 | 关联 | LLMClient 1 | 构造注入模型策略 |
+| R-03 | AgentLoop 1 | 关联 | ToolRegistry 1 | 构造注入工具注册表 |
+| R-04 | AgentLoop 1 | 关联 | ProposalCoordinator 1 | 提案登记委派 |
+| R-05 | ProposalCoordinator 1 | 关联 | ConfirmationStore 1 | 只通过 store 建/查提案 |
+| R-06 | ConfirmationStore 1 | 组合 | Proposal 0..* | store 创建并拥有提案；store 亡则提案亡 |
+| R-07 | Proposal 1 | 组合 | ProposalItem 1..* | 条目随提案生命周期 |
+| R-08 | ToolRegistry 1 | 聚合 | Tool 0..* | 工具可独立创建后注册 |
+| R-09 | AbstractTool | 实现 | Tool | 抽象工具实现工具契约 |
+| R-10 | GetAssignmentsTool | 泛化 | AbstractTool | is-a 抽象工具 |
+| R-11 | GetTasksTool | 泛化 | AbstractTool | 同上 |
+| R-12 | CreateTaskTool | 泛化 | AbstractTool | 同上 |
+| R-13 | OpenAICompatibleLLM | 实现 | LLMClient | 适配器实现模型契约 |
+| R-14 | GetAssignmentsTool 1 | 关联 | AssignmentRepository 1 | 构造注入，查询作业 |
+| R-15 | GetTasksTool 1 | 关联 | TaskRepository 1 | 查询待办 |
+| R-16 | CreateTaskTool 1 | 关联 | TaskRepository 1 | 查重/写入待办 |
+| R-17 | SqliteAssignmentRepository | 实现 | AssignmentRepository | SQLite 适配 |
+| R-18 | SqliteTaskRepository | 实现 | TaskRepository | SQLite 适配 |
+| R-19 | AssignmentRepository 1 | 依赖 | Assignment 0..* | 查询返回实体 |
+| R-20 | TaskRepository 1 | 依赖 | Task 0..* | 查询/写入实体 |
 
 > 关系口径：设计阶段“字段引用”用关联；“参数/返回值/一次性消息”用依赖。`ConfirmationStore`/`ToolRegistry` 用组合/聚合区分生命周期，避免把 has-a 都画成关联。
 
@@ -148,4 +147,5 @@ VOPC（对象/消息回写）在 G3 顺序图完成后执行；本类图的操�
 
 - ASM-01～05 沿用 G0；TBD-01（20 例未跑）不影响类结构，但影响“已验证”结论。
 - 自检：类覆盖 4 个用例的 B-C-E；每条关系有判定路径；关联端多重性完整；接口/实现方向正确；持久类与表一致；未把 State/Observer/Singleton 硬塞进设计。
+- 布局：按“控制器→编排→工具/LLM/确认→仓储→实体”树形分层，draw.io 版用独立端口和绕行路径避免连线交叉。
 - 未完成：G3 顺序图、G4 活动/状态、G5 ERD；本文件不声称这些已完成。
