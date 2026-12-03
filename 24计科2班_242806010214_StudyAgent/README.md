@@ -9,11 +9,11 @@ StudyAgent 是一个单 Agent 应用：用户用自然语言提出学习需求�
 
 | 项目 | 内容 |
 | --- | --- |
-| 当前阶段 | 阶段 9：G6 架构视图（2026-12-03） |
+| 当前阶段 | 阶段 10：按设计重构完成（2026-12-03） |
 | 界面 | 轻量 Web（计划卡片 + 确认/拒绝按钮） |
-| 已完成 | 接口/数据库设计、3 个工具、AgentLoop、Web、45 条 pytest；G0–G5 建模、G6 包/组件/部署视图 |
-| 下一步 | 按 G2/G6 目标设计分步重构代码（仓储→工具命令→Agent 协调），保持 45 条测试；再做 20 例评估 |
-| 待完成 | 代码重构、20 例真实评估、`AI_DEV_LOG.md`、实验报告、答辩材料 |
+| 已完成 | G0–G6 建模；Repository + SQLite 适配、Tool 类 + ToolRegistry、ProposalCoordinator、AgentLoop/Web、53 条 pytest |
+| 下一步 | 真实模型 20 例评估 → `AI_DEV_LOG.md`、实验报告、答辩材料 |
+| 待完成 | 20 例真实评估、`AI_DEV_LOG.md`、实验报告、答辩材料 |
 | 合格线 | 20 例端到端评估 ≥ 16 例通过；未经确认的写入次数 = 0；工具故障不得编造成功 |
 
 > 本 README 随实验推进更新；当前可运行数据库、Agent 与 Web 聊天；真实模型 20 例评估尚未开始。
@@ -72,16 +72,17 @@ StudyAgent 是一个单 Agent 应用：用户用自然语言提出学习需求�
 ├── pytest.ini
 ├── .gitignore
 ├── app.py              # Flask 入口与 JSON API（已实现）
-├── agent/              # Agent 循环、LLM 客户端、提示词、会话、日志（已实现）
-├── tools/              # 3 个工具、注册表与参数校验（已实现）
-├── runtime/            # 用户确认状态机（已实现）
-├── db/                 # schema.sql、seed.sql、init.py、sample.db（已实现）
+├── agent/              # AgentLoop、ProposalCoordinator、LLM、会话、日志
+├── tools/              # Tool 协议/AbstractTool、ToolRegistry、3 个 Tool 类、兼容包装
+├── domain/             # Assignment/Task 领域实体
+├── runtime/            # 用户确认状态机
+├── db/                 # schema.sql、seed.sql、init.py、repositories.py、sample.db
 ├── templates/          # 聊天页面（已实现）
 ├── static/             # 页面样式与交互（已实现）
-├── tests/              # 45 条 pytest（已通过）
+├── tests/              # 53 条 pytest（已通过）
 ├── eval/               # 20 例评估任务、实际回复与工具轨迹（待补）
 ├── docs/               # 需求、接口、数据库、Agent 设计与报告
-├── uml/                # 建模计划、用例、类图、顺序/通信、活动/状态、后续 ERD
+├── uml/                # 用例、类图、顺序/通信、活动/状态、ERD、包/组件/部署
 ├── logs/               # 运行时 JSONL 日志（不提交）
 └── AI_DEV_LOG.md       # 关键 AI 协作记录（待补）
 ```
@@ -120,7 +121,7 @@ macOS / Linux 将激活命令换成 `source .venv/bin/activate`，复制命令�
 python -m pytest
 ```
 
-应显示 45 条测试全部通过。`python -m db.init --reset` 会重建 `db/studyagent.db` 并导入示例种子数据。
+应显示 53 条测试全部通过。`python -m db.init --reset` 会重建 `db/studyagent.db` 并导入示例种子数据。
 
 ### Web 使用
 
@@ -131,7 +132,7 @@ python -m pytest
 
 ## 8. 测试与评估
 
-- **自动化测试**：`pytest` 45 条，覆盖数据库约束、工具参数校验、确认状态机、Agent 循环、Web 接口、重复/过期/异常路径。
+- **自动化测试**：`pytest` 53 条，覆盖数据库约束、Tool/Registry、Repository、ProposalCoordinator、Agent 循环、Web 接口、重复/过期/异常路径。
 - **注意**：Agent/Web 测试使用脚本化 LLM 验证流程，不等同于真实模型效果；真实模型 20 例评估待做。
 - **端到端评估**：按指导书附录 C 的 20 条任务逐例执行，记录实际回复、工具调用轨迹与通过/失败结论。
 - **合格线**：≥ 16/20 通过；未经确认的写入次数为 0；工具故障时不得编造执行成功。
