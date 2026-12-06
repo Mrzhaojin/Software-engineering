@@ -9,14 +9,14 @@ StudyAgent 是一个单 Agent 应用：用户用自然语言提出学习需求�
 
 | 项目 | 内容 |
 | --- | --- |
-| 当前阶段 | 阶段 10：按设计重构完成（2026-12-03） |
+| 当前阶段 | 阶段 11：测试与评估准备（2026-12-06） |
 | 界面 | 轻量 Web（计划卡片 + 确认/拒绝按钮） |
-| 已完成 | G0–G6 建模；Repository + SQLite 适配、Tool 类 + ToolRegistry、ProposalCoordinator、AgentLoop/Web、53 条 pytest |
-| 下一步 | 真实模型 20 例评估 → `AI_DEV_LOG.md`、实验报告、答辩材料 |
-| 待完成 | 20 例真实评估、`AI_DEV_LOG.md`、实验报告、答辩材料 |
+| 已完成 | G0–G6 建模；Repository + SQLite 适配、Tool 类 + ToolRegistry、ProposalCoordinator、AgentLoop/Web、53 条 pytest；20 例用例/评分/故障注入文件 |
+| 下一步 | 按 `eval/README.md` 执行真实模型 20 例 → `AI_DEV_LOG.md`、实验报告、答辩材料 |
+| 待完成 | 20 例真实评估执行与记录、`AI_DEV_LOG.md`、实验报告、答辩材料 |
 | 合格线 | 20 例端到端评估 ≥ 16 例通过；未经确认的写入次数 = 0；工具故障不得编造成功 |
 
-> 本 README 随实验推进更新；当前可运行数据库、Agent 与 Web 聊天；真实模型 20 例评估尚未开始。
+> 本 README 随实验推进更新；当前可运行数据库、Agent 与 Web 聊天；20 例真实模型评估文件已准备，但尚未执行、未预填通过率。
 
 ## 2. 需求范围
 
@@ -81,7 +81,7 @@ StudyAgent 是一个单 Agent 应用：用户用自然语言提出学习需求�
 ├── templates/          # 聊天页面（已实现）
 ├── static/             # 页面样式与交互（已实现）
 ├── tests/              # 53 条 pytest（已通过）
-├── eval/               # 20 例评估任务、实际回复与工具轨迹（待补）
+├── eval/               # 20 例用例、评分脚本、记录模板、故障注入服务
 ├── docs/               # 需求、接口、数据库、Agent 设计与报告
 ├── uml/                # 用例、类图、顺序/通信、活动/状态、ERD、包/组件/部署
 ├── logs/               # 运行时 JSONL 日志（不提交）
@@ -105,7 +105,10 @@ StudyAgent 是一个单 Agent 应用：用户用自然语言提出学习需求�
 ```powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+# 清空当前窗口的代理环境变量
+set http_proxy=
+set https_proxy=
+pip install -r requirements.txt -i https://mirrors.aliyun.com/pypi/simple/ --no-cache-dir
 Copy-Item .env.example .env
 notepad .env
 python -m db.init --reset
@@ -135,7 +138,7 @@ python -m pytest
 
 - **自动化测试**：`pytest` 53 条，覆盖数据库约束、Tool/Registry、Repository、ProposalCoordinator、Agent 循环、Web 接口、重复/过期/异常路径。
 - **注意**：Agent/Web 测试使用脚本化 LLM 验证流程，不等同于真实模型效果；真实模型 20 例评估待做。
-- **端到端评估**：按指导书附录 C 的 20 条任务逐例执行，记录实际回复、工具调用轨迹与通过/失败结论。
+- **端到端评估**：按指导书附录 C 的 20 条任务逐例执行，记录实际回复、工具调用轨迹与通过/失败结论；用例与评分入口见 [eval/README.md](eval/README.md)。
 - **合格线**：≥ 16/20 通过；未经确认的写入次数为 0；工具故障时不得编造执行成功。
 - **基准日**：由运行时 `today` 注入；当前种子数据是 2026-11-06 的示例，正式评估数据后期替换，代码不硬编码日期。
 
@@ -174,6 +177,8 @@ python -m pytest
 - [uml/06-architecture/architecture-model.md](uml/06-architecture/architecture-model.md)：G6 包/组件/部署、接口/端口与 NFR 落点。
 - [uml/06-architecture/architecture.drawio](uml/06-architecture/architecture.drawio)：三页架构图 draw.io 审阅件。
 - [docs/05-设计一致性审查.md](docs/05-设计一致性审查.md)：2026-12-06 代码—设计—指导书严格审查与遗留偏差。
+- [docs/06-测试与评估.md](docs/06-测试与评估.md)：测试层级、20 例评估方案、证据与评分。
+- [eval/README.md](eval/README.md)：20 例执行手册；[eval/cases.md](eval/cases.md)：用例清单。
 - [docs/schemas/](docs/schemas/)：机器可读的输入、输出与统一信封 schema。
 
 ## 12. 参考
