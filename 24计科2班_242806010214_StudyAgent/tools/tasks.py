@@ -87,6 +87,9 @@ class CreateTaskTool(AbstractTool):
             _rollback(conn)
             return error_envelope("DB_ERROR", "写入待办失败")
 
+        # Deliberate ownership: the write command consumes its proposal after a
+        # successful insert. Moving this to AgentLoop would allow a crash between
+        # INSERT and consume to leave a replayable confirmed proposal.
         ctx.confirmations.consume(proposal.proposal_id, index)
         return ok({"task_id": task.task_id, "duplicate": False, "task": task.to_dict()})
 

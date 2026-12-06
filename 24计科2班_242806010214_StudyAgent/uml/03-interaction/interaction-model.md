@@ -68,11 +68,10 @@
 | M16 | `:ToolRegistry` | `:CreateTaskTool` | `execute(ctx, exact args)` | ToolResult | UC-04.8 |
 | M17 | `:CreateTaskTool` | `:TaskRepository` | `findDuplicate(...)` | `Task?` | UC-04.8 |
 | M18 | `:CreateTaskTool` | `:TaskRepository` | `insert(draft)` | Task | UC-04.9 |
-| M19 | `:AgentLoop` | `:ProposalCoordinator` | `consume(proposalId, index)` | — | UC-04.9 |
-| M20 | `:ProposalCoordinator` | `:ConfirmationStore` | `consume(proposalId, index)` | — | UC-04.9 |
-| M21 | `:AgentLoop` | `:LLMClient` | `chat(tool result)` | final reply | UC-04.10 |
+| M19 | `:CreateTaskTool` | `:ConfirmationStore` | `consume(proposalId, index)` | — | UC-04.9 |
+| M20 | `:AgentLoop` | `:LLMClient` | `chat(tool result)` | final reply | UC-04.10 |
 
-返回：`:LLMClient → :AgentLoop`、`:AgentLoop → :ChatController`、`:ChatController → 学生`（卡片/task_id）。`M6` 命中已有任务时走 UC-04.A3，不进入 M7；`M15–M18` 内容不一致/过期分别抛 `CONFIRMATION_MISMATCH`/`CONFIRMATION_EXPIRED`，不写库。
+返回：`:LLMClient → :AgentLoop`、`:AgentLoop → :ChatController`、`:ChatController → 学生`（卡片/task_id）。`M6` 命中已有任务时走 UC-04.A3，不进入 M7；`M15–M18` 内容不一致/过期分别抛 `CONFIRMATION_MISMATCH`/`CONFIRMATION_EXPIRED`，不写库。M19 在工具内插入成功后执行，保证“写入 + 消费”同一命令边界。
 
 ### 3.3 UC-04-A1 拒绝（扩展流）
 
@@ -94,7 +93,8 @@
 | M4/M7/M15 | ToolRegistry | `dispatch(...)` | 已在类模型 |
 | M5/M8/M16 | 对应 Tool | `execute(...)` | 已在类模型 |
 | M6/M9/M17/M18 | Assignment/TaskRepository | `find/list/findDuplicate/insert` | 已在类模型 |
-| M7/M12/M19 | ProposalCoordinator | `registerFromToolCall/confirm/consume` | confirm/consume 需回写类图 |
+| M7/M12 | ProposalCoordinator | `registerFromToolCall/confirm` | 已在类模型 |
+| M19 | CreateTaskTool | `consume`（经 ConfirmationStore） | 与类模型 C-12 一致 |
 | M8/M13 | ConfirmationStore | `propose/confirm` | 已在类模型 |
 | M10/M11 | ChatController | `confirm(...)` | 已在类模型 |
 | M1/M2（A1） | ChatController | `reject(...)` | 已在类模型 |
@@ -103,6 +103,8 @@
 ## 5. 顺序图与通信图对照
 
 `communication-UC-04-A1.puml` 与 `sequence-UC-04-A1.puml` 使用同一 5 个对象、同一 8 条消息（4 次调用 + 4 次返回），仅表达形式不同：顺序图用生命线与时间轴，通信图用对象、链和编号 1..8。通信图没有生命线/激活条，编号表示通信顺序。
+
+> 口径统一：`consume` 属于 `CreateTaskTool` 的写入命令，不再由 AgentLoop 或 ProposalCoordinator 发起；这是类模型 C-12 与事务原子性的共同结论。
 
 ## 6. 自检与未决
 

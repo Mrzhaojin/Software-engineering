@@ -46,16 +46,15 @@ CT -> TR : M18 insert(draft)
 TR --> CT : Task(task_id)
 CT --> R : ToolResult ok
 R --> A : ToolResult
-A -> PC : M19 consume(proposalId, index)
-PC -> CS : M20 consume(proposalId, index)
-A -> L : M21 chat(tool result)
+CT -> CS : M19 consume(proposalId, index)
+A -> L : M20 chat(tool result)
 L --> A : final reply
 A --> UI : AgentTurnResult
 deactivate A
 UI --> S : 已创建 task_id
 
 note right of CS
-  未确认前不写库；提案条目一次性消费，TTL 600 秒。
-  拒绝/重复/过期/内容不一致见扩展图与 interaction-model.md。
+  未确认前不写库；create_task 在插入成功后由工具调用 consume，
+  条目一次性消费，TTL 600 秒。拒绝/重复/过期见扩展图与 interaction-model.md。
 end note
 @enduml

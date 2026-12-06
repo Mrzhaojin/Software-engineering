@@ -64,15 +64,12 @@ package "tools" {
     # run(ctx, args) : ToolResult
   }
   class GetAssignmentsTool <<target>> #d5e8d4 {
-    - assignments : AssignmentRepository
     # run(ctx, args) : ToolResult
   }
   class GetTasksTool <<target>> #d5e8d4 {
-    - tasks : TaskRepository
     # run(ctx, args) : ToolResult
   }
   class CreateTaskTool <<target>> #d5e8d4 {
-    - tasks : TaskRepository
     # run(ctx, args) : ToolResult
   }
 }
@@ -165,9 +162,9 @@ GetAssignmentsTool --|> AbstractTool
 GetTasksTool --|> AbstractTool
 CreateTaskTool --|> AbstractTool
 OpenAICompatibleLLM ..|> LLMClient
-GetAssignmentsTool --> AssignmentRepository
-GetTasksTool --> TaskRepository
-CreateTaskTool --> TaskRepository
+GetAssignmentsTool ..> AssignmentRepository
+GetTasksTool ..> TaskRepository
+CreateTaskTool ..> TaskRepository
 SqliteAssignmentRepository ..|> AssignmentRepository
 SqliteTaskRepository ..|> TaskRepository
 AssignmentRepository ..> Assignment
