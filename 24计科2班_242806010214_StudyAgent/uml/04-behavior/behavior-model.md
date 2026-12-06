@@ -61,7 +61,7 @@
 | A15 | 再次 dispatch 精确参数 | AgentLoop | UC-04.8 |
 | A16/A17 | 校验匹配/TTL，失败返回 MISMATCH/EXPIRED | CreateTaskTool | UC-04.A2/A6 |
 | A19/A20 | insert + 返回 task_id | TaskRepository/CreateTaskTool | UC-04.9 |
-| A21 | consume 条目 | AgentLoop | UC-04.9 |
+| A21 | consume 条目（插入成功后） | CreateTaskTool/ConfirmationStore | UC-04.9 |
 | A22/A23 | 返回真实 task_id → 结束 | ChatController/学生 | UC-04.10 |
 
 ### 3.2 判断
@@ -94,7 +94,7 @@
 | E1 | propose | 调用 | items | M8/A11 |
 | E2 | confirm | 调用 | sessionId, proposalId | M13/A? |
 | E3 | reject | 调用 | sessionId, proposalId | A1/M4 |
-| E4 | consume | 调用 | proposalId, index | M19/M20 |
+| E4 | consume | 调用 | proposalId, index | M19 |
 | E5 | after(TTL) | 时间 | — | TTL 600 秒 |
 | E6 | propose(new) | 调用 | items | 新计划覆盖旧提案 |
 
@@ -123,7 +123,7 @@
 
 ## 5. 跨图一致性
 
-- 活动图 A6/A9 与顺序图 M5/M16 对应；状态机 E1/E2/E3/E4 与 M8/M13/M4/M19-M20 对应。
+- 活动图 A6/A9 与顺序图 M5/M16 对应；状态机 E1/E2/E3/E4 与 M8/M13/M4/M19 对应。
 - 活动图 G2/G3 与 UC-04 扩展流 A1/A2/A6 对应；状态机 `Confirmed -> Rejected` 与 UI 拒绝一致。
 - 类模型 `Proposal`/`ProposalItem` 属性与状态表一致；未新增未登记的操作。
 

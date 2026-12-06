@@ -47,8 +47,8 @@ else (是)
     :A20 返回 task_id;
   endif
 endif
-|AgentLoop|
-:A21 consume proposal 条目;
+|ConfirmationStore|
+:A21 consume proposal 条目（插入成功后）;
 |ChatController|
 :A22 返回真实 task_id;
 |学生|

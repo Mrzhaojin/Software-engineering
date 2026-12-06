@@ -47,9 +47,10 @@
 | ProposalCoordinator | store | ConfirmationStore | 只负责登记/查看提案 |
 | ConfirmationStore | proposals / ttlSeconds | Map<String, Proposal> / int | TTL 默认 600 秒 |
 | Tool | name | String | 只读工具名 |
-| AbstractTool | (无状态) | — | 子类持有 repository |
-| GetAssignmentsTool | assignments | AssignmentRepository | 构造注入 |
-| GetTasksTool / CreateTaskTool | tasks | TaskRepository | 构造注入 |
+| AbstractTool | (无状态) | — | 子类从 ToolContext 取运行时依赖 |
+| ToolContext | assignmentRepo / taskRepo / confirmations | Repository / ConfirmationStore | 请求级依赖上下文；工具不持有连接 |
+| GetAssignmentsTool | (无状态) | — | 通过 ctx.assignmentRepo 查询 |
+| GetTasksTool / CreateTaskTool | (无状态) | — | 通过 ctx.taskRepo / ctx.confirmations 操作 |
 | ConfirmationStore / Proposal | proposalId / sessionId / status / expiresAt / items | String / String / ProposalStatus / Instant / List<ProposalItem> | 状态表见 §7 |
 | ProposalItem | payload / consumed / consumedAt | TaskDraft / boolean / Instant | 一次性消费 |
 | Assignment | assignmentId / course / title / description / dueAt / status | int / String / String / String / Date / AssignmentStatus | 映射 `assignments` |
@@ -88,15 +89,16 @@
 | R-11 | GetTasksTool | 泛化 | AbstractTool | 同上 |
 | R-12 | CreateTaskTool | 泛化 | AbstractTool | 同上 |
 | R-13 | OpenAICompatibleLLM | 实现 | LLMClient | 适配器实现模型契约 |
-| R-14 | GetAssignmentsTool 1 | 关联 | AssignmentRepository 1 | 构造注入，查询作业 |
-| R-15 | GetTasksTool 1 | 关联 | TaskRepository 1 | 查询待办 |
-| R-16 | CreateTaskTool 1 | 关联 | TaskRepository 1 | 查重/写入待办 |
+| R-14 | GetAssignmentsTool 1 | 依赖 | AssignmentRepository 1 | 运行时经 ToolContext 取用（非构造注入），查询作业 |
+| R-15 | GetTasksTool 1 | 依赖 | TaskRepository 1 | 运行时经 ToolContext 取用，查询待办 |
+| R-16 | CreateTaskTool 1 | 依赖 | TaskRepository 1 | 运行时经 ToolContext 取用，查重/写入 |
 | R-17 | SqliteAssignmentRepository | 实现 | AssignmentRepository | SQLite 适配 |
 | R-18 | SqliteTaskRepository | 实现 | TaskRepository | SQLite 适配 |
 | R-19 | AssignmentRepository 1 | 依赖 | Assignment 0..* | 查询返回实体 |
 | R-20 | TaskRepository 1 | 依赖 | Task 0..* | 查询/写入实体 |
 
 > 关系口径：设计阶段“字段引用”用关联；“参数/返回值/一次性消息”用依赖。`ConfirmationStore`/`ToolRegistry` 用组合/聚合区分生命周期，避免把 has-a 都画成关联。
+> `ToolContext` 是支撑类（不放进核心 20 类图），承载请求级 Repository/ConfirmationStore；工具对 Repository 的依赖通过它满足，因此 R-14～R-16 记为依赖而非构造注入关联。
 
 ## 6. 设计模式落点
 
