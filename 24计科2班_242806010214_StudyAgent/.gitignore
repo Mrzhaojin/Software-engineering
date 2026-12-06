@@ -21,6 +21,8 @@ pytest-cache-files-*/
 tests/.tmp/
 
 # 运行日志
+eval/results.jsonl
+eval/evidence/
 logs/
 
 # 本地数据库（样例库单独放行）
