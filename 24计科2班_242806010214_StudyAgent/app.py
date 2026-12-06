@@ -16,6 +16,7 @@ from db.connection import DEFAULT_DB_PATH, connect
 from db.init import init_db
 from runtime.confirmations import ConfirmationStore
 from tools.errors import ToolError
+from ui.controller import ChatController
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 
@@ -120,8 +121,10 @@ def create_app(
     today_provider = today_provider or _default_today
 
     agent = AgentLoop(llm, confirmations, sessions, logger)
+    controller = ChatController(agent, today_provider)
     app.extensions["studyagent"] = {
         "agent": agent,
+        "controller": controller,
         "confirmations": confirmations,
         "sessions": sessions,
         "db_path": resolved_db,
@@ -166,31 +169,27 @@ def create_app(
             return jsonify({"ok": False, "error": "输入过长"}), 400
 
         # Typed confirmations are a UI fallback; the button uses /api/confirm.
-        event = None
-        latest = confirmations.latest(session_id)
-        if (
+        latest = controller.latest_proposal(session_id)
+        typed_confirm = (
             latest is not None
             and latest.status == "proposed"
             and _is_explicit_confirmation(message)
-        ):
-            try:
-                confirmations.confirm(session_id, latest.proposal_id)
-                event = {"type": "confirm", "proposal_id": latest.proposal_id}
-                message = "我已确认这个提案，请创建其中的待办。"
-            except ToolError:
-                event = None
-
-        def run(conn):
-            return agent.run_turn(
-                session_id,
-                message,
-                conn,
-                today=today_provider(),
-                event=event,
-            )
+        )
 
         try:
-            result = _with_conn(run)
+            if typed_confirm:
+                try:
+                    result = _with_conn(
+                        lambda conn: controller.confirm(session_id, latest.proposal_id, conn)
+                    )
+                except ToolError:
+                    result = _with_conn(
+                        lambda conn: controller.chat(session_id, message, conn)
+                    )
+            else:
+                result = _with_conn(
+                    lambda conn: controller.chat(session_id, message, conn)
+                )
         except Exception:
             app.logger.exception("chat failed")
             return jsonify({"ok": False, "error": "服务器内部错误"}), 500
@@ -204,21 +203,11 @@ def create_app(
         if not session_id or not proposal_id:
             return jsonify({"ok": False, "error": "session_id 和 proposal_id 必填"}), 400
         try:
-            confirmations.confirm(session_id, proposal_id)
+            result = _with_conn(
+                lambda conn: controller.confirm(session_id, proposal_id, conn)
+            )
         except ToolError as exc:
             return jsonify({"ok": False, "error": exc.to_error()}), 400
-
-        def run(conn):
-            return agent.run_turn(
-                session_id,
-                "我已确认这个提案，请创建其中的待办。",
-                conn,
-                today=today_provider(),
-                event={"type": "confirm", "proposal_id": proposal_id},
-            )
-
-        try:
-            result = _with_conn(run)
         except Exception:
             app.logger.exception("confirm failed")
             return jsonify({"ok": False, "error": "服务器内部错误"}), 500
@@ -232,23 +221,16 @@ def create_app(
         proposal_id = str(data.get("proposal_id") or "").strip()
         if not session_id or not proposal_id:
             return jsonify({"ok": False, "error": "session_id 和 proposal_id 必填"}), 400
-        view = confirmations.get(proposal_id)
+        view = controller.get_proposal(proposal_id)
         if view is None or view.get("session_id") != session_id:
             return jsonify({"ok": False, "error": "提案不存在"}), 400
         if view.get("status") != "confirmed":
             return jsonify({"ok": False, "error": "只有已确认的提案可以继续创建"}), 400
 
-        def run(conn):
-            return agent.run_turn(
-                session_id,
-                "继续创建已确认提案中的待办。",
-                conn,
-                today=today_provider(),
-                event={"type": "confirm", "proposal_id": proposal_id},
-            )
-
         try:
-            result = _with_conn(run)
+            result = _with_conn(
+                lambda conn: controller.execute(session_id, proposal_id, conn)
+            )
         except Exception:
             app.logger.exception("execute failed")
             return jsonify({"ok": False, "error": "服务器内部错误"}), 500
@@ -262,21 +244,11 @@ def create_app(
         if not session_id or not proposal_id:
             return jsonify({"ok": False, "error": "session_id 和 proposal_id 必填"}), 400
         try:
-            confirmations.reject(session_id, proposal_id)
+            result = _with_conn(
+                lambda conn: controller.reject(session_id, proposal_id, conn)
+            )
         except ToolError as exc:
             return jsonify({"ok": False, "error": exc.to_error()}), 400
-
-        def run(conn):
-            return agent.run_turn(
-                session_id,
-                "我拒绝这个提案，请不要创建。",
-                conn,
-                today=today_provider(),
-                event={"type": "reject", "proposal_id": proposal_id},
-            )
-
-        try:
-            result = _with_conn(run)
         except Exception:
             app.logger.exception("reject failed")
             return jsonify({"ok": False, "error": "服务器内部错误"}), 500

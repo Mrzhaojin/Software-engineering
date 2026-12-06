@@ -11,6 +11,7 @@ from agent.logger import JsonlLogger
 from agent.prompts import build_system_prompt
 from agent.session import SessionStore
 from agent.proposal_coordinator import ProposalCoordinator
+from runtime.confirmations import Proposal
 from tools import TOOL_DEFINITIONS, ToolRegistry, build_default_registry
 from tools.context import ToolContext
 from tools.errors import ToolError, error_envelope
@@ -181,7 +182,7 @@ class AgentLoop:
                 if parse_error:
                     result = error_envelope("INVALID_ARGUMENT", parse_error)
                 else:
-                    result = self._dispatch(call.name, arguments, ctx)
+                    result = self._execute_tool_call(call.name, arguments, ctx)
 
                 if (
                     call.name == "create_task"
@@ -193,15 +194,10 @@ class AgentLoop:
                     code = (result.get("error") or {}).get("code")
                     if code in {"CONFIRMATION_REQUIRED", "CONFIRMATION_EXPIRED"}:
                         try:
-                            if proposal_id is None:
-                                proposal = self.proposals.propose(
-                                    session_id, arguments
-                                )
-                                proposal_id = proposal.proposal_id
-                            else:
-                                proposal = self.proposals.append(
-                                    proposal_id, arguments
-                                )
+                            proposal = self.proposals.register_from_tool_call(
+                                session_id, arguments, proposal_id
+                            )
+                            proposal_id = proposal.proposal_id
                             result["error"].setdefault("details", {})[
                                 "proposal"
                             ] = proposal.to_public()
@@ -274,7 +270,20 @@ class AgentLoop:
             error=error,
         )
 
-    def _dispatch(self, name: str, arguments: dict[str, Any], ctx: ToolContext) -> dict:
+    def confirm(self, session_id: str, proposal_id: str) -> Proposal:
+        """Boundary-facing confirmation; controller never touches ConfirmationStore."""
+        return self.proposals.confirm(session_id, proposal_id)
+
+    def reject(self, session_id: str, proposal_id: str) -> Proposal:
+        return self.proposals.reject(session_id, proposal_id)
+
+    def get_proposal(self, proposal_id: str) -> dict[str, Any] | None:
+        return self.proposals.get(proposal_id)
+
+    def latest_proposal(self, session_id: str) -> Proposal | None:
+        return self.proposals.latest(session_id)
+
+    def _execute_tool_call(self, name: str, arguments: dict[str, Any], ctx: ToolContext) -> dict:
         return self.tools.dispatch(name, arguments, ctx)
 
     def _parse_arguments(self, call: ToolCall) -> tuple[dict[str, Any], str | None]:

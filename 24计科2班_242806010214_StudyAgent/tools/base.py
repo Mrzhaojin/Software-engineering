@@ -25,14 +25,7 @@ class AbstractTool:
 
     def execute(self, ctx: ToolContext, args: dict[str, Any]) -> dict:
         try:
-            if not isinstance(args, dict):
-                raise ToolError("INVALID_ARGUMENT", "工具参数必须是 JSON 对象")
-            unknown = set(args) - set(self.allowed_args)
-            if unknown:
-                raise ToolError(
-                    "INVALID_ARGUMENT",
-                    f"未知参数：{', '.join(sorted(unknown))}",
-                )
+            self.validate(args)
             return self.run(ctx, args)
         except ToolError as exc:
             return exc.to_envelope()
@@ -43,6 +36,17 @@ class AbstractTool:
         except Exception:
             logger.exception("tool %s failed", self.name)
             return error_envelope("INTERNAL_ERROR", "工具执行时发生内部错误")
+
+    def validate(self, args: dict[str, Any]) -> None:
+        """Hook: structural validation before the template dispatches to run()."""
+        if not isinstance(args, dict):
+            raise ToolError("INVALID_ARGUMENT", "工具参数必须是 JSON 对象")
+        unknown = set(args) - set(self.allowed_args)
+        if unknown:
+            raise ToolError(
+                "INVALID_ARGUMENT",
+                f"未知参数：{', '.join(sorted(unknown))}",
+            )
 
     def run(self, ctx: ToolContext, args: dict[str, Any]) -> dict:
         raise NotImplementedError

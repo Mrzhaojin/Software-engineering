@@ -71,7 +71,8 @@ StudyAgent 是一个单 Agent 应用：用户用自然语言提出学习需求�
 ├── requirements.txt    # 依赖清单
 ├── pytest.ini
 ├── .gitignore
-├── app.py              # Flask 入口与 JSON API（已实现）
+├── app.py              # Flask 入口、HTTP 校验、连接与依赖组装
+├── ui/                 # ChatController 边界/用例编排
 ├── agent/              # AgentLoop、ProposalCoordinator、LLM、会话、日志
 ├── tools/              # Tool 协议/AbstractTool、ToolRegistry、3 个 Tool 类、兼容包装
 ├── domain/             # Assignment/Task 领域实体
@@ -172,6 +173,7 @@ python -m pytest
 - [uml/05-data/erd.drawio](uml/05-data/erd.drawio)：ERD draw.io 审阅件；PlantUML 语义源同目录。
 - [uml/06-architecture/architecture-model.md](uml/06-architecture/architecture-model.md)：G6 包/组件/部署、接口/端口与 NFR 落点。
 - [uml/06-architecture/architecture.drawio](uml/06-architecture/architecture.drawio)：三页架构图 draw.io 审阅件。
+- [docs/05-设计一致性审查.md](docs/05-设计一致性审查.md)：2026-12-06 代码—设计—指导书严格审查与遗留偏差。
 - [docs/schemas/](docs/schemas/)：机器可读的输入、输出与统一信封 schema。
 
 ## 12. 参考
