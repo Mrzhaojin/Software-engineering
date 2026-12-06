@@ -177,7 +177,7 @@ python -m pytest
 - [uml/06-architecture/architecture-model.md](uml/06-architecture/architecture-model.md)：G6 包/组件/部署、接口/端口与 NFR 落点。
 - [uml/06-architecture/architecture.drawio](uml/06-architecture/architecture.drawio)：三页架构图 draw.io 审阅件。
 - [docs/05-设计一致性审查.md](docs/05-设计一致性审查.md)：2026-12-06 代码—设计—指导书严格审查与遗留偏差。
-- [docs/06-测试与评估.md](docs/06-测试与评估.md)：测试层级、20 例评估方案、证据与评分。
+- [docs/06-测试与评估.md](docs/06-测试与评估.md)：验收记录正文（C01–C20 操作/预期/实际/证据/是否通过）。
 - [eval/README.md](eval/README.md)：20 例执行手册；[eval/cases.md](eval/cases.md)：用例清单。
 - [docs/schemas/](docs/schemas/)：机器可读的输入、输出与统一信封 schema。
 
