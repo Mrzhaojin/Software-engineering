@@ -9,11 +9,11 @@ StudyAgent 是一个单 Agent 应用：用户用自然语言提出学习需求�
 
 | 项目 | 内容 |
 | --- | --- |
-| 当前阶段 | 阶段 11：测试与评估准备（2026-12-06） |
+| 当前阶段 | 阶段 12：AI_DEV_LOG 完成（2026-12-06） |
 | 界面 | 轻量 Web（计划卡片 + 确认/拒绝按钮） |
-| 已完成 | G0–G6 建模；Repository + SQLite 适配、Tool 类 + ToolRegistry、ProposalCoordinator、AgentLoop/Web、53 条 pytest；20 例用例/评分/故障注入文件 |
-| 下一步 | 按 `eval/README.md` 执行真实模型 20 例 → `AI_DEV_LOG.md`、实验报告、答辩材料 |
-| 待完成 | 20 例真实评估执行与记录、`AI_DEV_LOG.md`、实验报告、答辩材料 |
+| 已完成 | G0–G6 建模；Repository + SQLite 适配、Tool 类 + ToolRegistry、ProposalCoordinator、AgentLoop/Web、53 条 pytest；20 例验收与截图；`AI_DEV_LOG.md` |
+| 下一步 | 实验报告与答辩材料 |
+| 待完成 | 实验报告、答辩材料（20 例验收与 AI_DEV_LOG 已完成） |
 | 合格线 | 20 例端到端评估 ≥ 16 例通过；未经确认的写入次数 = 0；工具故障不得编造成功 |
 
 > 本 README 随实验推进更新；当前可运行数据库、Agent 与 Web 聊天；20 例真实模型评估文件已准备，但尚未执行、未预填通过率。
@@ -85,10 +85,10 @@ StudyAgent 是一个单 Agent 应用：用户用自然语言提出学习需求�
 ├── docs/               # 需求、接口、数据库、Agent 设计与报告
 ├── uml/                # 用例、类图、顺序/通信、活动/状态、ERD、包/组件/部署
 ├── logs/               # 运行时 JSONL 日志（不提交）
-└── AI_DEV_LOG.md       # 关键 AI 协作记录（待补）
+└── AI_DEV_LOG.md       # 关键 AI 协作记录（已完成）
 ```
 
-> 当前已有 `docs/`、`uml/`、`db/`、`tools/`、`runtime/`、`agent/`、`templates/`、`static/`、`tests/` 与 `app.py`；`eval/` 与 `AI_DEV_LOG.md` 待后续阶段补齐。
+> 当前已有 `docs/`、`uml/`、`db/`、`tools/`、`runtime/`、`agent/`、`ui/`、`templates/`、`static/`、`tests/`、`eval/`、`app.py` 与 `AI_DEV_LOG.md`。
 
 ## 6. 环境要求
 
@@ -179,6 +179,7 @@ python -m pytest
 - [docs/05-设计一致性审查.md](docs/05-设计一致性审查.md)：2026-12-06 代码—设计—指导书严格审查与遗留偏差。
 - [docs/06-测试与评估.md](docs/06-测试与评估.md)：验收记录正文（C01–C20 操作/预期/实际/证据/是否通过）。
 - [eval/README.md](eval/README.md)：20 例执行手册；[eval/cases.md](eval/cases.md)：用例清单。
+- [AI_DEV_LOG.md](AI_DEV_LOG.md)：10 条关键 AI 协作事件、设计决策与人工验证记录。
 - [docs/schemas/](docs/schemas/)：机器可读的输入、输出与统一信封 schema。
 
 ## 12. 参考
