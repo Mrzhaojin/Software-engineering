@@ -9,11 +9,11 @@ StudyAgent 是一个单 Agent 应用：用户用自然语言提出学习需求�
 
 | 项目 | 内容 |
 | --- | --- |
-| 当前阶段 | 阶段 12：AI_DEV_LOG 完成（2026-12-06） |
+| 当前阶段 | 阶段 13：实验报告与答辩材料完成（2026-12-06） |
 | 界面 | 轻量 Web（计划卡片 + 确认/拒绝按钮） |
-| 已完成 | G0–G6 建模；Repository + SQLite 适配、Tool 类 + ToolRegistry、ProposalCoordinator、AgentLoop/Web、53 条 pytest；20 例验收与截图；`AI_DEV_LOG.md` |
-| 下一步 | 实验报告与答辩材料 |
-| 待完成 | 实验报告、答辩材料（20 例验收与 AI_DEV_LOG 已完成） |
+| 已完成 | G0–G6 建模；Repository + SQLite 适配、Tool 类 + ToolRegistry、ProposalCoordinator、AgentLoop/Web、53 条 pytest；20 例验收与截图；`AI_DEV_LOG.md`；实验报告与答辩 PPT |
+| 下一步 | 提交材料并准备现场演示 |
+| 待完成 | 无（按当前实验范围） |
 | 合格线 | 20 例端到端评估 ≥ 16 例通过；未经确认的写入次数 = 0；工具故障不得编造成功 |
 
 > 本 README 随实验推进更新；当前可运行数据库、Agent 与 Web 聊天；20 例真实模型评估文件已准备，但尚未执行、未预填通过率。
@@ -163,7 +163,7 @@ python -m pytest
 - [docs/02-数据库设计.md](docs/02-数据库设计.md)：`assignments` / `tasks` 表结构、DDL、种子数据与校验分工。
 - [docs/03-Agent总体设计.md](docs/03-Agent总体设计.md)：Agent 循环、两阶段 `create_task`、上下文、日志与 Web 接口。
 - [docs/04-需求规格说明.md](docs/04-需求规格说明.md)：REQ/NFR、范围、验收与假设；建模的需求基线。
-- [uml/README.md](uml/README.md)：UML 产物索引；当前完成 G0–G1（用例模型与规格），G2–G5 待做。
+- [uml/README.md](uml/README.md)：UML 产物索引；G0–G6 已完成（用例、类图、顺序/通信、活动/状态、ERD、包/组件/部署）。
 - [uml/01-use-case/use-case-diagram.drawio](uml/01-use-case/use-case-diagram.drawio)：用例图 draw.io 审阅件，可直接在 DSH 右侧栏打开/编辑/导出。
 - [uml/02-static/class-model.md](uml/02-static/class-model.md)：G2 目标类模型（现有/重构/新增、关系判定、模式落点）。
 - [uml/02-static/class-diagram.drawio](uml/02-static/class-diagram.drawio)：类图 draw.io 审阅件；PlantUML 语义源同目录。
@@ -180,6 +180,9 @@ python -m pytest
 - [docs/06-测试与评估.md](docs/06-测试与评估.md)：验收记录正文（C01–C20 操作/预期/实际/证据/是否通过）。
 - [eval/README.md](eval/README.md)：20 例执行手册；[eval/cases.md](eval/cases.md)：用例清单。
 - [AI_DEV_LOG.md](AI_DEV_LOG.md)：10 条关键 AI 协作事件、设计决策与人工验证记录。
+- [docs/实验三报告_24计科2班_242806010214_杨肇金.docx](docs/实验三报告_24计科2班_242806010214_杨肇金.docx)：实验报告正文。
+- [docs/实验三答辩PPT_24计科2班_242806010214_杨肇金.pptx](docs/实验三答辩PPT_24计科2班_242806010214_杨肇金.pptx)：答辩 PPT。
+- [docs/08-答辩材料.md](docs/08-答辩材料.md)：讲稿、演示脚本与高频问答。
 - [docs/schemas/](docs/schemas/)：机器可读的输入、输出与统一信封 schema。
 
 ## 12. 参考
