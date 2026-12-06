@@ -18,10 +18,205 @@
     chat.scrollTop = chat.scrollHeight;
   }
 
+  function appendInline(parent, text) {
+    const pattern = /(`[^`]+`)|(\*\*[^*]+\*\*)|(__[^_]+__)|(\*[^*]+\*)|(_[^_]+_)|(\[[^\]]+\]\([^)]+\))/g;
+    let last = 0;
+    let match;
+    while ((match = pattern.exec(text)) !== null) {
+      if (match.index > last) {
+        parent.appendChild(document.createTextNode(text.slice(last, match.index)));
+      }
+      const token = match[0];
+      if (token.startsWith("`")) {
+        const code = document.createElement("code");
+        code.textContent = token.slice(1, -1);
+        parent.appendChild(code);
+      } else if (token.startsWith("**") || token.startsWith("__")) {
+        const strong = document.createElement("strong");
+        strong.textContent = token.slice(2, -2);
+        parent.appendChild(strong);
+      } else if (token.startsWith("*") || token.startsWith("_")) {
+        const em = document.createElement("em");
+        em.textContent = token.slice(1, -1);
+        parent.appendChild(em);
+      } else {
+        const link = token.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+        const label = link ? link[1] : token;
+        const url = link ? link[2].trim() : "";
+        if (/^(https?:\/\/|mailto:)/i.test(url)) {
+          const anchor = document.createElement("a");
+          anchor.href = url;
+          anchor.target = "_blank";
+          anchor.rel = "noopener noreferrer";
+          anchor.textContent = label;
+          parent.appendChild(anchor);
+        } else {
+          parent.appendChild(document.createTextNode(label));
+        }
+      }
+      last = pattern.lastIndex;
+    }
+    if (last < text.length) {
+      parent.appendChild(document.createTextNode(text.slice(last)));
+    }
+  }
+
+  function renderMarkdown(text, root) {
+    const lines = String(text || "").replace(/\r\n?/g, "\n").split("\n");
+    let paragraph = [];
+    let index = 0;
+
+    function flushParagraph() {
+      if (!paragraph.length) return;
+      const p = document.createElement("p");
+      paragraph.forEach((line, lineIndex) => {
+        if (lineIndex) p.appendChild(document.createElement("br"));
+        appendInline(p, line);
+      });
+      root.appendChild(p);
+      paragraph = [];
+    }
+
+    function isTableSeparator(line) {
+      return /^\s*\|?[\s:|-]+\|?\s*$/.test(line) && line.includes("-");
+    }
+
+    function splitRow(line) {
+      const trimmed = line.trim().replace(/^\|/, "").replace(/\|$/, "");
+      return trimmed.split("|").map((cell) => cell.trim());
+    }
+
+    while (index < lines.length) {
+      const line = lines[index];
+
+      if (/^\s*```/.test(line)) {
+        flushParagraph();
+        const lang = line.replace(/^\s*```/, "").trim();
+        index += 1;
+        const codeLines = [];
+        while (index < lines.length && !/^\s*```/.test(lines[index])) {
+          codeLines.push(lines[index]);
+          index += 1;
+        }
+        if (index < lines.length) index += 1;
+        const pre = document.createElement("pre");
+        const code = document.createElement("code");
+        if (lang) code.className = "language-" + lang.replace(/[^\w-]/g, "");
+        code.textContent = codeLines.join("\n");
+        pre.appendChild(code);
+        root.appendChild(pre);
+        continue;
+      }
+
+      if (!line.trim()) {
+        flushParagraph();
+        index += 1;
+        continue;
+      }
+
+      const heading = line.match(/^(#{1,6})\s+(.*)$/);
+      if (heading) {
+        flushParagraph();
+        const level = heading[1].length;
+        const el = document.createElement("h" + level);
+        appendInline(el, heading[2]);
+        root.appendChild(el);
+        index += 1;
+        continue;
+      }
+
+      if (/^\s*---\s*$/.test(line)) {
+        flushParagraph();
+        root.appendChild(document.createElement("hr"));
+        index += 1;
+        continue;
+      }
+
+      if (/^\s*>\s?/.test(line)) {
+        flushParagraph();
+        const quote = document.createElement("blockquote");
+        while (index < lines.length && /^\s*>\s?/.test(lines[index])) {
+          const textLine = lines[index].replace(/^\s*>\s?/, "");
+          const p = document.createElement("p");
+          appendInline(p, textLine);
+          quote.appendChild(p);
+          index += 1;
+        }
+        root.appendChild(quote);
+        continue;
+      }
+
+      if (/^\s*[-*+]\s+/.test(line)) {
+        flushParagraph();
+        const list = document.createElement("ul");
+        while (index < lines.length && /^\s*[-*+]\s+/.test(lines[index])) {
+          const li = document.createElement("li");
+          appendInline(li, lines[index].replace(/^\s*[-*+]\s+/, ""));
+          list.appendChild(li);
+          index += 1;
+        }
+        root.appendChild(list);
+        continue;
+      }
+
+      if (/^\s*\d+\.\s+/.test(line)) {
+        flushParagraph();
+        const list = document.createElement("ol");
+        while (index < lines.length && /^\s*\d+\.\s+/.test(lines[index])) {
+          const li = document.createElement("li");
+          appendInline(li, lines[index].replace(/^\s*\d+\.\s+/, ""));
+          list.appendChild(li);
+          index += 1;
+        }
+        root.appendChild(list);
+        continue;
+      }
+
+      if (line.includes("|") && index + 1 < lines.length && isTableSeparator(lines[index + 1])) {
+        flushParagraph();
+        const table = document.createElement("table");
+        const head = document.createElement("thead");
+        const headRow = document.createElement("tr");
+        splitRow(line).forEach((cell) => {
+          const th = document.createElement("th");
+          appendInline(th, cell);
+          headRow.appendChild(th);
+        });
+        head.appendChild(headRow);
+        table.appendChild(head);
+        const body = document.createElement("tbody");
+        index += 2;
+        while (index < lines.length && lines[index].includes("|") && lines[index].trim()) {
+          const row = document.createElement("tr");
+          splitRow(lines[index]).forEach((cell) => {
+            const td = document.createElement("td");
+            appendInline(td, cell);
+            row.appendChild(td);
+          });
+          body.appendChild(row);
+          index += 1;
+        }
+        table.appendChild(body);
+        root.appendChild(table);
+        continue;
+      }
+
+      paragraph.push(line);
+      index += 1;
+    }
+    flushParagraph();
+  }
   function addBubble(role, text) {
     const bubble = document.createElement("div");
     bubble.className = "bubble " + role;
-    bubble.textContent = text;
+    if (role === "assistant") {
+      const body = document.createElement("div");
+      body.className = "bubble-text markdown";
+      renderMarkdown(text, body);
+      bubble.appendChild(body);
+    } else {
+      bubble.textContent = text;
+    }
     chat.appendChild(bubble);
     scrollToBottom();
     return bubble;
