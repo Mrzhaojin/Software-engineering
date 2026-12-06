@@ -18,6 +18,9 @@
         │  HTTP JSON
         ▼
 Flask app.py（/api/chat、/api/confirm、/api/execute、/api/reject）
+        │  校验/连接/依赖组装
+        ▼
+ChatController（ui/controller.py）
         │
         ▼
 AgentLoop（agent/loop.py）
@@ -66,8 +69,9 @@ sequenceDiagram
 
 | 组件 | 职责 | 不负责 |
 | --- | --- | --- |
-| `app.py` | 路由、会话 ID、连接 SQLite、调用 AgentLoop、返回 JSON | 业务规则、模型推理 |
-| `agent/loop.py` | 消息循环、调用 ToolRegistry、错误回填、步数上限 | 直接写 SQL、直接拼工具实现 |
+| `app.py` | 路由、输入校验、连接 SQLite、依赖组装、返回 JSON | 业务规则、模型推理 |
+| `ui/controller.py` | ChatController 边界：chat/confirm/reject/execute 用例编排 | HTTP 解析、SQL、模型调用细节 |
+| `agent/loop.py` | 消息循环、调用 ToolRegistry、错误回填、步数上限；对控制器暴露 confirm/reject | 直接写 SQL、直接拼工具实现 |
 | `agent/proposal_coordinator.py` | 提案登记/确认/拒绝/消费的应用层门面 | 持久化、SQL |
 | `agent/llm.py` | OpenAI 兼容的 `/chat/completions` 调用、工具调用解析 | 工具选择策略 |
 | `agent/prompts.py` | 系统提示：事实约束、确认流程、反注入 | 运行时状态 |

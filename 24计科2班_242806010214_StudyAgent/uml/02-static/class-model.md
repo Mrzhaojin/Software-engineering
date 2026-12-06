@@ -61,7 +61,7 @@
 | --- | --- | --- | --- |
 | ChatController | `+ chat(sessionId, message)` | AgentTurnResult | UC-01～04 入口 |
 | ChatController | `+ confirm(sessionId, proposalId)` / `+ reject(...)` | AgentTurnResult | UC-04/A1 |
-| AgentLoop | `+ runTurn(...)` / `+ confirm(...)` / `+ reject(...)` | AgentTurnResult | 全部用例 |
+| AgentLoop | `+ runTurn(...)` / `+ confirm(...)` / `+ reject(...)` | AgentTurnResult（runTurn）/ Proposal（confirm/reject） | 全部用例 |
 | AgentLoop | `- executeToolCall(call, ctx)` | ToolResult | P3-F06 |
 | ToolRegistry | `+ register(tool)` / `+ dispatch(name,args,ctx)` | void / ToolResult | P3-F06 |
 | ProposalCoordinator | `+ registerFromToolCall(sessionId,args)` / `+ confirm(...)` / `+ reject(...)` | Proposal | UC-04 提案/确认/拒绝 |
