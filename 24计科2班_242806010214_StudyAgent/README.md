@@ -9,11 +9,11 @@ StudyAgent 是一个单 Agent 应用：用户用自然语言提出学习需求�
 
 | 项目 | 内容 |
 | --- | --- |
-| 当前阶段 | 阶段 13：实验报告与答辩材料完成（2026-12-06） |
+| 当前阶段 | 阶段 14：部署文件准备（2026-12-07，待服务器执行） |
 | 界面 | 轻量 Web（计划卡片 + 确认/拒绝按钮） |
-| 已完成 | G0–G6 建模；Repository + SQLite 适配、Tool 类 + ToolRegistry、ProposalCoordinator、AgentLoop/Web、53 条 pytest；20 例验收与截图；`AI_DEV_LOG.md`；实验报告与答辩 PPT |
-| 下一步 | 提交材料并准备现场演示 |
-| 待完成 | 无（按当前实验范围） |
+| 已完成 | G0–G6 建模；Repository + SQLite 适配、Tool 类 + ToolRegistry、ProposalCoordinator、AgentLoop/Web、53 条 pytest；20 例验收与截图；`AI_DEV_LOG.md`；实验报告与答辩 PPT；Docker/Caddy 部署文件 |
+| 下一步 | 按 `DEPLOY.md` 在服务器执行上线，完成公网验收 |
+| 待完成 | 公网部署执行（需要服务器/域名/限额 Key） |
 | 合格线 | 20 例端到端评估 ≥ 16 例通过；未经确认的写入次数 = 0；工具故障不得编造成功 |
 
 > 本 README 随实验推进更新；当前可运行数据库、Agent 与 Web 聊天；20 例真实模型评估文件已准备，但尚未执行、未预填通过率。
@@ -72,6 +72,11 @@ StudyAgent 是一个单 Agent 应用：用户用自然语言提出学习需求�
 ├── pytest.ini
 ├── .gitignore
 ├── app.py              # Flask 入口、HTTP 校验、连接与依赖组装
+├── wsgi.py             # Gunicorn 入口
+├── Dockerfile          # 生产镜像（单 worker）
+├── compose.yaml        # app + Caddy
+├── Caddyfile           # HTTPS + Basic Auth
+├── DEPLOY.md           # 上线步骤与公网验收
 ├── ui/                 # ChatController 边界/用例编排
 ├── agent/              # AgentLoop、ProposalCoordinator、LLM、会话、日志
 ├── tools/              # Tool 协议/AbstractTool、ToolRegistry、3 个 Tool 类、兼容包装
@@ -183,6 +188,7 @@ python -m pytest
 - [docs/实验三报告_24计科2班_242806010214_杨肇金.docx](docs/实验三报告_24计科2班_242806010214_杨肇金.docx)：实验报告正文。
 - [docs/实验三答辩PPT_24计科2班_242806010214_杨肇金.pptx](docs/实验三答辩PPT_24计科2班_242806010214_杨肇金.pptx)：答辩 PPT。
 - [docs/08-答辩材料.md](docs/08-答辩材料.md)：讲稿、演示脚本与高频问答。
+- [DEPLOY.md](DEPLOY.md)：Docker + Caddy + Basic Auth 上线指南与验收清单。
 - [docs/schemas/](docs/schemas/)：机器可读的输入、输出与统一信封 schema。
 
 ## 12. 参考
