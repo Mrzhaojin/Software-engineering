@@ -1,0 +1,64 @@
+@startuml sequence-v2-task-write
+title 顺序图：V2-UC-05/06 任务写操作（以延期为例，所有写操作走提案确认）
+actor "学生" as S
+boundary "ChatController" as C
+control "AgentLoop" as A
+control "LLMClient" as L
+control "ToolRegistry" as R
+control "RescheduleTaskTool" as T
+control "ProposalCoordinator" as PC
+control "ProposalRepository" as PR
+entity "TaskRepository" as TR
+control "ToolCallRepository" as TCR
+
+S -> C : M1 把任务 1 延期到 2026-12-20
+C -> A : M2 runTurn(sessionId, message)
+activate A
+A -> L : M3 chat(messages, tools)
+L --> A : tool_calls[reschedule_task]
+A -> R : M4 dispatch(reschedule_task, args)
+R -> T : M5 execute(ctx, args)
+T -> TR : M6 find(taskId)
+TR --> T : Task
+T --> R : ToolResult CONFIRMATION_REQUIRED
+R --> A : ToolResult
+A -> TCR : M7 recordToolCall(dispatch/result)
+A -> PC : M8 propose(operation=reschedule, taskId, newDueAt)
+PC -> PR : M9 save(Proposal)
+PR --> PC : proposalId
+PC --> A : Proposal
+A -> L : M10 chat(tool result + proposal)
+L --> A : 请确认提案
+A --> C : AgentTurnResult(proposal)
+deactivate A
+C --> S : M11 展示延期卡片(proposal_id)
+
+S -> C : M12 确认延期
+C -> A : M13 confirm(sessionId, proposalId)
+activate A
+A -> PC : M14 confirm(sessionId, proposalId)
+PC -> PR : M15 markConfirmed(proposalId)
+PR --> PC : confirmed
+A -> L : M16 chat(confirmed payload)
+L --> A : tool_calls[reschedule_task 精确参数]
+A -> R : M17 dispatch(reschedule_task, exactArgs)
+R -> T : M18 execute(ctx, exactArgs)
+T -> TR : M19 updateDueAt(taskId, newDueAt)
+TR --> T : Task(updated)
+T -> PC : M20 consume(proposalId, itemIndex)
+PC -> PR : M21 markConsumed
+T --> R : ToolResult ok
+R --> A : ToolResult
+A -> TCR : M22 recordToolCall(success)
+A -> L : M23 chat(tool result)
+L --> A : final reply
+A --> C : AgentTurnResult
+deactivate A
+C --> S : M24 延期成功，显示新截止日
+
+note right of PC
+  所有 Agent 写操作统一走 Proposal；
+  确认后参数逐字段匹配，事务写入并 consume。
+  删除需二次确认。
+end note
+@enduml

@@ -1,0 +1,41 @@
+@startuml use-case-v2
+title StudyAgent v2 用例图（邀请码注册 + 个人工作区 + 任务/提醒）
+left to right direction
+skinparam packageStyle rectangle
+
+actor "访客" as Guest
+actor "学生用户" as Student
+actor "邀请人/管理员" as Admin
+actor "系统调度器" as Scheduler
+
+rectangle "StudyAgent v2" {
+  usecase "V2-UC-01 邀请码注册/登录" as UC01
+  usecase "V2-UC-02 管理邀请码" as UC02
+  usecase "V2-UC-03 会话管理" as UC03
+  usecase "V2-UC-04 查询作业/任务" as UC04
+  usecase "V2-UC-05 任务全生命周期" as UC05
+  usecase "V2-UC-06 提案确认" as UC06
+  usecase "V2-UC-07 提醒与通知" as UC07
+  usecase "V2-UC-08 工具调用透明与历史" as UC08
+}
+
+Guest --> UC01
+Admin --> UC02
+Student --> UC03
+Student --> UC04
+Student --> UC05
+Student --> UC06
+Student --> UC07
+Student --> UC08
+Scheduler --> UC07
+UC05 ..> UC06 : <<include>>
+
+note right of UC06
+  所有 Agent 写操作都必须经提案确认；
+  删除二次确认。
+end note
+note bottom of UC08
+  横切约束：所有登录后用例都受租户隔离/权限校验；
+  该约束不单独画成用户目标用例。
+end note
+@enduml

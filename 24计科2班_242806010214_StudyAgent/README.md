@@ -11,7 +11,7 @@ StudyAgent 是一个单 Agent 应用：用户用自然语言提出学习需求�
 | --- | --- |
 | 当前阶段 | 阶段 14：部署文件准备（2026-12-07，待服务器执行） |
 | 界面 | 轻量 Web（计划卡片 + 确认/拒绝按钮） |
-| 已完成 | G0–G6 建模；Repository + SQLite 适配、Tool 类 + ToolRegistry、ProposalCoordinator、AgentLoop/Web、53 条 pytest；20 例验收与截图；`AI_DEV_LOG.md`；实验报告与答辩 PPT；Docker/Caddy 部署文件 |
+| 已完成 | G0–G6 建模；Repository + SQLite 适配、Tool 类 + ToolRegistry、ProposalCoordinator、AgentLoop/Web；v1 53 条 + v2 30 条 pytest；20 例验收与截图；`AI_DEV_LOG.md`；实验报告与答辩 PPT；Docker/Caddy 部署文件；v2 认证、任务工具、持久化提案、多会话、站内提醒、`/v2` 工作台 |
 | 下一步 | 按 `DEPLOY.md` 在服务器执行上线，完成公网验收 |
 | 待完成 | 公网部署执行（需要服务器/域名/限额 Key） |
 | 合格线 | 20 例端到端评估 ≥ 16 例通过；未经确认的写入次数 = 0；工具故障不得编造成功 |
@@ -79,13 +79,13 @@ StudyAgent 是一个单 Agent 应用：用户用自然语言提出学习需求�
 ├── DEPLOY.md           # 上线步骤与公网验收
 ├── ui/                 # ChatController 边界/用例编排
 ├── agent/              # AgentLoop、ProposalCoordinator、LLM、会话、日志
-├── tools/              # Tool 协议/AbstractTool、ToolRegistry、3 个 Tool 类、兼容包装
+├── tools/              # v1 3 个工具 + v2 9 个任务/提醒工具、ToolRegistry、schema
 ├── domain/             # Assignment/Task 领域实体
 ├── runtime/            # 用户确认状态机
 ├── db/                 # schema.sql、seed.sql、init.py、repositories.py、sample.db
 ├── templates/          # 聊天页面（已实现）
 ├── static/             # 页面样式与交互（已实现）
-├── tests/              # 53 条 pytest（已通过）
+├── tests/              # 83 条 pytest（v1 53 + v2 30，已通过）
 ├── eval/               # 20 例用例、评分脚本、记录模板、故障注入服务
 ├── docs/               # 需求、接口、数据库、Agent 设计与报告
 ├── uml/                # 用例、类图、顺序/通信、活动/状态、ERD、包/组件/部署
@@ -109,6 +109,7 @@ StudyAgent 是一个单 Agent 应用：用户用自然语言提出学习需求�
 
 ```powershell
 python -m venv .venv
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .venv\Scripts\Activate.ps1
 # 清空当前窗口的代理环境变量
 set http_proxy=
@@ -117,12 +118,18 @@ pip install -r requirements.txt -i https://mirrors.aliyun.com/pypi/simple/ --no-
 Copy-Item .env.example .env
 notepad .env
 python -m db.init --reset
+python -m db.migrate --db db/studyagent.db --username legacy --password "替换为强密码" --invite-code "INV-2026"
+$env:STUDYAGENT_AUTH_ENABLED="1"
+$env:STUDYAGENT_SECRET_KEY="替换为随机长字符串"
+$env:STUDYAGENT_REMINDER_LOOP="1"
 python app.py
 ```
 
 macOS / Linux 将激活命令换成 `source .venv/bin/activate`，复制命令换成 `cp .env.example .env`。
 
-在 `.env` 中填入 `DEEPSEEK_API_KEY`（或设置同名环境变量），然后打开 <http://127.0.0.1:5000>。未配置 Key 时页面会显示提示，聊天会返回“模型未配置”，不会编造回答。
+在 `.env` 中填入 `DEEPSEEK_API_KEY`（或设置同名环境变量），然后打开 <http://127.0.0.1:5000>。**v2 认证默认开启**：根路径 `/` 会跳转到 `/login`，登录后进入 `/v2`；只有显式设置 `STUDYAGENT_AUTH_ENABLED=0` 才会回退到 v1 旧页面（仅调试/回归测试用）。未配置 Key 时页面会显示提示，聊天会返回“模型未配置”，不会编造回答。
+
+> 为什么本地是 `5000`：`.env` 默认 `HOST=127.0.0.1`、`PORT=5000`，Flask 就绑定在本机 5000；线上用安全组把 5003 映射到容器内的 8000。两处端口不同，但都是同一个应用。
 
 另开终端运行测试：
 
@@ -130,18 +137,99 @@ macOS / Linux 将激活命令换成 `source .venv/bin/activate`，复制命令�
 python -m pytest
 ```
 
-应显示 53 条测试全部通过。`python -m db.init --reset` 会重建 `db/studyagent.db` 并导入示例种子数据。
+应显示 83 条测试全部通过（v1 53 + v2 30）。`python -m db.init --reset` 会重建 `db/studyagent.db` 并导入示例种子数据；v2 表需再执行 `python -m db.migrate`。
+
+### 日常启动 / 重启（不需要重跑复现文档）
+
+复现文档里的 `db.init --reset`、`db.migrate`、`pip install` 只在**首次搭建或数据库结构升级**时执行，日常重启不要重复：
+
+1. 在运行 `python app.py` 的终端按 `Ctrl+C` 停掉旧进程；
+2. 同一终端直接执行：
+
+```powershell
+.venv\Scripts\Activate.ps1   # 如果该终端已激活可跳过
+python app.py
+```
+
+3. 浏览器打开 `/v2`，按 `Ctrl+F5` 刷新（或普通刷新；服务端已返回 `no-store`）。
+
+**哪些操作不要做**
+- 不要日常执行 `python -m db.init --reset`：会清空 `db/studyagent.db` 里的用户、待办、会话；
+- 不要日常执行 `db.migrate`：只有新增迁移 SQL 时才需要；重复执行是幂等的，但没必要；
+- 不需要重新注册账号、不需要重新复制文件。
+
+**让重启更省事**：把启动参数写进 `.env`（已在 `.gitignore`，不要提交），之后只需 `python app.py`：
+
+```dotenv
+DEEPSEEK_API_KEY=你的Key
+STUDYAGENT_AUTH_ENABLED=1
+STUDYAGENT_SECRET_KEY=随机长字符串
+STUDYAGENT_REMINDER_LOOP=1
+```
+
+- 若用 Docker：`docker compose restart` 即可，不要删数据卷；
+- 判断是否加载到新页面：看 `/v2` 左下角 **UI 2026-12-14d**；看不到就是旧进程/旧缓存；
+- 打开 `http://127.0.0.1:5000/` 应该直接进入 `/login` 或 `/v2`，不会出现旧的 v1 聊天页。
 
 ### Web 使用
 
 1. 在输入框描述需求，例如“我下周有三门课作业，帮我看看截止日期，再结合每天 2 小时制定计划”。
 2. 需要写入待办时，回复会附上计划卡片，卡片显示 `proposal_id`、条目和到期时间。
 3. 点击“确认创建”才会写库；点击“拒绝”不会写入；已确认但未写完可点“继续创建”。
-4. 会话与未确认提案保存在内存，重启服务会丢失；已写入的任务保存在 SQLite。
+4. v1 会话与未确认提案仍在内存；v2 的会话、消息、提案、任务、提醒均落 SQLite，重启不丢。
+
+### v2 工作台（登录/多租户/多会话/提醒）
+
+1. **仅首次**按上面的顺序执行 `db.init --reset` → `db.migrate`，迁移脚本会创建默认租户/用户并打印邀请码；之后重启只执行 `python app.py`。
+2. 启动前设置 `STUDYAGENT_AUTH_ENABLED=1`、`STUDYAGENT_SECRET_KEY`、`STUDYAGENT_REMINDER_LOOP=1`；HTTP 部署保持 `STUDYAGENT_COOKIE_SECURE=0`。
+3. 打开 `http://127.0.0.1:5000/`，未登录会自动跳到 `/login`；用默认账号或邀请码注册后进入 `/v2`。`/` 不再展示 v1 旧页面，只保留新工作台入口。
+4. `/v2` 支持：新建/切换会话、持久化聊天、任务列表、提案确认/拒绝、设置提醒、扫描提醒、通知已读、工具轨迹详情、浏览器通知授权。刷新页面会恢复上次会话，**不会自动新建会话**；只有点击“新建会话”才会创建。
+   - 新注册用户默认从默认租户复制 4 条演示待办（截止日按当天刷新）；设置 `STUDYAGENT_SEED_NEW_TENANT=0` 可关闭。
+   - 刷新后会恢复当前会话的待确认提案卡片；直接输入“确认”或“确认执行”会执行该提案，不会让模型再生成一个新提案；卡片按字段展示，不再显示原始 JSON。
+   - 输入区固定在底部，对话区独立上下滚动；删除操作需二次确认。
+   - Agent 回复支持 Markdown（标题、加粗、列表、代码块、表格、链接等）；用户消息按纯文本显示。
+5. 工具调用独立页面：`/v2/tools`，可按会话/状态筛选，查看调用次数、成功/待确认/失败、耗时和每条参数/结果。待确认是生成提案但未写库；确认后会追加成功记录。
+6. 主要接口：`/api/v2/sessions`、`/api/v2/chat`、`/api/v2/tasks`、`/api/v2/proposals/<id>/confirm`、`/api/v2/reminders`、`/api/v2/notifications`、`/api/v2/tool-calls`。
+7. CSRF：前端会自动获取 `/api/auth/csrf` 并带 `X-CSRF-Token`；接口调用方也必须带；登录失败 5 分钟 8 次限流。
+
+### v2 工具矩阵与实测结果
+
+v2 共 14 个 Agent 工具，全部已接入 `build_v2_registry()` 与 `V2_TOOL_DEFINITIONS`：
+
+| 类型 | 工具 |
+| --- | --- |
+| 读 | `get_assignments`、`get_tasks`、`get_task_detail`、`list_reminders` |
+| 任务写 | `create_task`、`update_task`、`reschedule_task`、`complete_task`、`reopen_task`、`archive_task`、`delete_task` |
+| 提醒写 | `set_reminder`、`snooze_reminder`、`cancel_reminder` |
+
+规则：写工具第一次调用只返回 `CONFIRMATION_REQUIRED` 和待确认提案，不写库；同一轮同一操作的多次调用（如把 3 个未完成任务都延期）会合并成一个多条目提案；用户在卡片确认后一次性执行全部条目。
+
+**已执行的自动化与真实浏览器验证（2026-12-14）**
+
+- `pytest` 共 **83 条通过**（v1 53 + v2 30）。
+- `tests/test_v2_tool_matrix.py`：逐一验证 14 个工具；任务 CRUD/延期/完成/重开/归档/删除与提醒设置/查询/延后/取消均真实落库，且确认前不写。
+- `tests/test_v2_batch_reschedule.py`：验证 v2 系统提示包含写工具，且 3 次 `reschedule_task` 合并为 1 个 3 条目提案；确认后 3 条任务截止日全部更新。
+- `tests/test_v2_proposal_confirm.py`、`test_v2_chat_history.py`：验证卡片确认、手打“确认”、刷新恢复提案、第二轮历史不再 422。
+- **Chrome 1440×900 实际页面测试**：长对话后 `.composer` 仍在视口底部（top=811 / bottom=900），消息区独立滚动（scrollHeight > clientHeight）；Markdown 渲染出 h2/strong/table/pre/li 且无原始 `**`；3 条延期提案卡片可确认，确认后待办正确刷新。截图见 [docs/evidence/v2/](docs/evidence/v2/)。
+- 注意：仓库未保存真实模型 API Key；UI 端到端使用脚本化 LLM 验证流程，真实 DeepSeek 工具选择由 v2 系统提示 + 工具 schema 驱动，配置 Key 后可复现检查。
+
+### v2 常见问题排查
+
+- **新账号登录后待办为空**：正常新注册会自动复制演示待办；若是修复前创建的旧账号，可执行：
+  ```powershell
+  python -m db.seed_tenant --db db/studyagent.db --username student_01 --from-tenant 1 --refresh-due
+  ```
+  把演示任务复制到该账号并刷新截止日。
+- **第二轮对话报 HTTP 422**：旧版本把孤立的 `tool` 消息回放给模型。已修复：历史只回放非空 user/assistant 文本，不再回放 tool/空 assistant；重启应用后重试会话即可。
+- **工具调用失败**：看 `logs/agent.jsonl` 的 `llm_error` / `tool_call` 事件；`/v2` 点“查看工具详情”看参数与结果。
+- **提醒不弹**：确认 `STUDYAGENT_REMINDER_LOOP=1`，或在 `/v2` 点“扫描”；浏览器通知需要 HTTPS 或 localhost。
+- **页面看起来还是旧样式/Markdown 不生效/输入框仍消失**：先看左下角版本标记是否为 **UI 2026-12-14d**。若不是，说明进程未重启或浏览器用了旧缓存：重启 `python app.py`，再按 `Ctrl+F5`；服务端已对 `/v2` 返回 `Cache-Control: no-store`。
+- **Agent 不能延期/修改未完成任务**：旧版系统提示仍写着“没有修改/删除工具”，且多个延期请求会互相覆盖提案；已修复。重试后应看到“延期任务（N 项）”卡片，点击“确认执行（N 项）”。若仍失败，到 `/v2/tools` 看 `reschedule_task` 的返回和错误码。
+- **确认后工具调用页仍显示“失败”**：`CONFIRMATION_REQUIRED` 是“待确认”阶段，不是失败；现在工具页显示黄色“待确认”，确认写库后会追加一条绿色“成功”记录。历史已确认的数据可补录：`python -m db.backfill_tool_traces --db db/studyagent.db`。
 
 ## 8. 测试与评估
 
-- **自动化测试**：`pytest` 53 条，覆盖数据库约束、Tool/Registry、Repository、ProposalCoordinator、Agent 循环、Web 接口、重复/过期/异常路径。
+- **自动化测试**：`pytest` 83 条（v1 53 + v2 30），覆盖数据库约束、Tool/Registry、Repository、ProposalCoordinator、Agent 循环、Web 接口、v2 迁移/认证/CSRF/限流/租户隔离/任务与提醒工具/持久化提案/多会话/站内提醒、重复/过期/异常路径。
 - **注意**：Agent/Web 测试使用脚本化 LLM 验证流程，不等同于真实模型效果；真实模型 20 例评估待做。
 - **端到端评估**：按指导书附录 C 的 20 条任务逐例执行，记录实际回复、工具调用轨迹与通过/失败结论；用例与评分入口见 [eval/README.md](eval/README.md)。
 - **合格线**：≥ 16/20 通过；未经确认的写入次数为 0；工具故障时不得编造执行成功。
@@ -189,6 +277,12 @@ python -m pytest
 - [docs/实验三答辩PPT_24计科2班_242806010214_杨肇金.pptx](docs/实验三答辩PPT_24计科2班_242806010214_杨肇金.pptx)：答辩 PPT。
 - [docs/08-答辩材料.md](docs/08-答辩材料.md)：讲稿、演示脚本与高频问答。
 - [DEPLOY.md](DEPLOY.md)：Docker + Caddy + Basic Auth 上线指南与验收清单。
+- [docs/09-Agent优化设计方案.md](docs/09-Agent优化设计方案.md)：v2 优化设计方案（评审稿，未编码）。
+- [docs/10-v2用例与类模型.md](docs/10-v2用例与类模型.md)：v2 用例目录、核心类与数据表（评审稿）。
+- [uml/v2/01-use-case/use-case-diagram.drawio](uml/v2/01-use-case/use-case-diagram.drawio)：v2 用例图 draw.io 审阅件。
+- [uml/v2/02-static/class-diagram.drawio](uml/v2/02-static/class-diagram.drawio)：v2 核心类图 draw.io 审阅件。
+- [uml/v2/03-interaction/sequence-diagrams-v2.drawio](uml/v2/03-interaction/sequence-diagrams-v2.drawio)：v2 顺序图三页 draw.io 审阅件。
+- [docs/11-v2编码与迁移.md](docs/11-v2编码与迁移.md)：v2 第一切片（迁移 + AuthService）记录与下一批切片。
 - [docs/schemas/](docs/schemas/)：机器可读的输入、输出与统一信封 schema。
 
 ## 12. 参考

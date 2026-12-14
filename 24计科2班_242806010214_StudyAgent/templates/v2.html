@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StudyAgent v2 · 学习工作台</title>
+  <style>
+    :root{--ink:#14213d;--muted:#667085;--line:#dbe4f0;--brand:#2563eb;--bg:#f3f7fc;--card:#fff}
+    html,body{height:100%}
+    *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI","Microsoft YaHei",sans-serif;height:100%;overflow:hidden}
+    .app{position:fixed;inset:0;display:grid;grid-template-columns:260px minmax(0,1fr) 320px;grid-template-rows:minmax(0,1fr);overflow:hidden}
+    aside{background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
+    .brand{padding:18px 16px 10px;font-weight:800;font-size:18px} .brand small{display:block;color:var(--muted);font-weight:500;font-size:12px;margin-top:3px}
+    .btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:9px 12px;cursor:pointer;font-size:13px} .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:700}
+    .new-session{margin:8px 14px 10px} .sessions{overflow:auto;flex:1;padding:0 10px 10px}
+    .session{padding:10px;border-radius:9px;cursor:pointer;margin-bottom:4px;border:1px solid transparent} .session:hover{background:#f1f5fb} .session.active{background:#eaf2ff;border-color:#bfdbfe}
+    .session b{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .session span{font-size:11px;color:var(--muted)}
+    .side-foot{padding:12px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted)}
+    main{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0;min-height:0;height:100%;overflow:hidden;background:#fbfdff} .top{padding:14px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;background:#fff;flex-shrink:0} .top b{font-size:15px}
+    .messages{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:20px;display:flex;flex-direction:column;gap:12px}
+    .msg{flex-shrink:0;max-width:82%;padding:11px 13px;border-radius:12px;line-height:1.6;font-size:14px;white-space:pre-wrap;word-break:break-word} .msg.user{align-self:flex-end;background:var(--brand);color:#fff} .msg.assistant{align-self:flex-start;background:#fff;border:1px solid var(--line)} .msg.tool{align-self:flex-start;background:#f8fafc;border:1px dashed #cbd5e1;color:#475569;font-size:12px}
+    .msg.md{white-space:normal;max-width:min(780px,86%);line-height:1.72} .msg.md p{margin:0 0 8px} .msg.md p:last-child{margin-bottom:0}
+    .msg.md h1,.msg.md h2,.msg.md h3,.msg.md h4{margin:4px 0 8px;line-height:1.35} .msg.md h1{font-size:20px} .msg.md h2{font-size:17px} .msg.md h3{font-size:15px} .msg.md h4{font-size:14px}
+    .msg.md ul,.msg.md ol{margin:4px 0 8px;padding-left:22px} .msg.md li{margin:3px 0}
+    .msg.md code{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:5px;padding:1px 5px;font-family:Consolas,"Courier New",monospace;font-size:12.5px}
+    .msg.md pre.md-code{margin:8px 0;background:#0f172a;color:#e2e8f0;border-radius:9px;padding:11px 12px;overflow-x:auto;white-space:pre} .msg.md pre.md-code code{background:none;border:0;padding:0;color:inherit;font-size:12px}
+    .msg.md blockquote{margin:6px 0;padding:6px 10px;border-left:3px solid #93c5fd;background:#f8fbff;color:#475569} .msg.md hr{border:0;border-top:1px solid var(--line);margin:10px 0} .msg.md a{color:#2563eb}
+    .msg.md table{border-collapse:collapse;margin:8px 0;font-size:13px;display:block;overflow-x:auto;max-width:100%} .msg.md th,.msg.md td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top} .msg.md th{background:#f8fafc;font-weight:700}
+    .messages::-webkit-scrollbar{width:9px} .messages::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:6px} .messages::-webkit-scrollbar-track{background:transparent}
+    .proposal{flex-shrink:0;align-self:stretch;max-width:680px;width:100%;background:#fffdf7;border:1px solid #f0c36d;border-radius:14px;overflow:hidden;box-shadow:0 6px 20px rgba(180,120,0,.08)}
+    .proposal-head{display:flex;align-items:center;gap:8px;padding:11px 14px;background:#fff4d6;border-bottom:1px solid #f3d38a}
+    .proposal-head b{font-size:14px} .proposal-chip{font-size:11px;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;border-radius:999px;padding:2px 8px;font-weight:700}
+    .proposal-body{padding:8px 14px} .proposal-row{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;padding:6px 0;border-bottom:1px dashed #f1e2bd;font-size:13px} .proposal-row:last-child{border-bottom:0}
+    .proposal-row .k{color:#8a6a1f;font-weight:600} .proposal-row .v{color:#2b2b2b;word-break:break-word;white-space:pre-wrap}
+    .proposal-note{font-size:11px;color:#8a6a1f;padding:4px 14px 10px;line-height:1.5}
+    .proposal-group{font-size:11px;font-weight:700;color:#92400e;background:#fff7e0;padding:5px 14px;border-top:1px solid #f3d38a;border-bottom:1px dashed #f1e2bd}
+    .proposal-actions{display:flex;gap:8px;padding:10px 14px 12px;border-top:1px solid #f3d38a;background:#fffaf0}
+    .btn.danger{background:#dc2626;border-color:#dc2626;color:#fff;font-weight:700}
+    .composer{border-top:1px solid var(--line);padding:12px 16px;background:#fff;display:flex;gap:10px;flex-shrink:0} textarea{flex:1;resize:none;border:1px solid var(--line);border-radius:9px;padding:10px;font:inherit;min-height:48px;max-height:140px}
+    .right{background:var(--card);border-left:1px solid var(--line);overflow-y:auto;min-height:0;padding:16px} .right h3{font-size:13px;margin:0 0 10px;color:#334155} .right section{margin-bottom:22px}
+    .item{border:1px solid var(--line);border-radius:9px;padding:9px;margin-bottom:7px;font-size:12px;line-height:1.45} .item b{display:block;font-size:12px;margin-bottom:3px} .item .muted{color:var(--muted)} .item.unread{border-color:#93c5fd;background:#eff6ff}
+    .empty{color:var(--muted);font-size:12px;padding:7px 0} .err{color:#b91c1c;font-size:12px;padding:6px 0}
+    @media(max-width:1000px){.app{grid-template-columns:220px 1fr}.right{display:none}}
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand">StudyAgent <small>v2 学习工作台 · UI 2026-12-14d</small></div>
+    <button class="btn primary new-session" id="new-session">＋ 新建会话</button>
+    <div class="sessions" id="sessions"></div>
+    <div class="side-foot"><span>{{ current_user }}</span><button class="btn" id="logout">退出</button></div>
+  </aside>
+  <main>
+    <div class="top"><b id="session-title">选择一个会话</b><span style="font-size:12px"><a href="/v2/tools" style="color:#2563eb;text-decoration:none;margin-right:12px">工具调用记录</a><span class="muted" id="status">就绪</span></span></div>
+    <div class="messages" id="messages"></div>
+    <div class="composer"><textarea id="input" placeholder="例如：帮我看看这周作业，把数据库实验延期到周五"></textarea><button class="btn primary" id="send">发送</button></div>
+  </main>
+  <aside class="right">
+    <section><h3>待办 <button class="btn" id="refresh-tasks" style="float:right;padding:3px 7px">刷新</button></h3><div id="tasks"></div></section>
+    <section><h3>通知 <button class="btn" id="scan-notes" style="float:right;padding:3px 7px">扫描</button><button class="btn" id="refresh-notes" style="float:right;padding:3px 7px;margin-right:4px">刷新</button></h3><button class="btn" id="enable-browser" style="margin-bottom:8px;padding:4px 8px;font-size:11px">开启浏览器通知</button><div id="notifications"></div></section>
+  </aside>
+</div>
+<div id="trace-panel" style="display:none;position:fixed;right:18px;bottom:18px;width:min(560px,calc(100vw - 36px));max-height:70vh;overflow:auto;background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:14px;box-shadow:0 18px 50px rgba(15,23,42,.18);z-index:30">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:13px">工具调用详情</b><button class="btn" id="trace-close" style="padding:3px 8px">关闭</button></div>
+  <pre id="trace-body" style="font-size:11px;white-space:pre-wrap;word-break:break-word;margin:0;color:#334155"></pre>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+let currentSession = null;
+let csrfToken = '';
+async function ensureCsrf() {
+  if (csrfToken) return csrfToken;
+  const r = await fetch('/api/auth/csrf');
+  const data = await r.json();
+  csrfToken = data.csrf_token || '';
+  return csrfToken;
+}
+async function api(path, options = {}) {
+  await ensureCsrf();
+  const r = await fetch(path, {headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken}, ...options});
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok || data.ok === false) throw new Error((data.error && data.error.message) || '请求失败');
+  return data;
+}
+function esc(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function setStatus(v, err=false) { $('status').textContent = v; $('status').style.color = err ? '#b91c1c' : '#667085'; }
+async function loadSessions() {
+  const data = await api('/api/v2/sessions');
+  $('sessions').innerHTML = data.items.length ? data.items.map(s => `<div class="session ${s.session_id===currentSession?'active':''}" data-id="${esc(s.session_id)}"><b>${esc(s.title)}</b><span>${s.pinned?'置顶 · ':''}${esc(s.last_message_at)}</span></div>`).join('') : '<div class="empty">还没有会话</div>';
+  document.querySelectorAll('.session').forEach(el => el.onclick = () => openSession(el.dataset.id));
+  return data.items;
+}
+async function openSession(id) {
+  currentSession = id; localStorage.setItem('studyagent_session', id);
+  const data = await api('/api/v2/sessions/' + encodeURIComponent(id));
+  $('session-title').textContent = data.session.title;
+  const box = $('messages'); box.innerHTML = '';
+  data.messages.forEach(m => addMsg(m.role, m.content));
+  try {
+    const latest = await api('/api/v2/proposals/latest?session_id=' + encodeURIComponent(id));
+    if (latest.proposal && latest.proposal.status === 'proposed') await showProposal(latest.proposal);
+  } catch (e) { /* 提案恢复失败不阻塞历史消息 */ }
+  $('messages').scrollTop = 1e9;
+  await loadSessions();
+}
+function showEmptySession() {
+  currentSession = null; localStorage.removeItem('studyagent_session');
+  $('session-title').textContent = '还没有会话';
+  $('messages').innerHTML = '<div class="empty" style="align-self:center;margin-top:40px">点击左侧“新建会话”开始新的学习对话；刷新页面不会自动新建。</div>';
+}
+async function initWorkbench() {
+  const items = await loadSessions();
+  const saved = localStorage.getItem('studyagent_session');
+  const target = items.find(s => s.session_id === saved) || items[0];
+  if (target) await openSession(target.session_id); else showEmptySession();
+}
+function renderMarkdown(src) {
+  const blocks = [];
+  let text = String(src ?? '').replace(/\r\n?/g, '\n');
+  text = text.replace(/```([\w-]*)\n?([\s\S]*?)```/g, (_, lang, code) => {
+    blocks.push(`<pre class="md-code"><code>${esc(code.replace(/\n$/, ''))}</code></pre>`);
+    return `\u0000B${blocks.length - 1}\u0000`;
+  });
+  const safe = esc(text);
+  const inline = (s) => s
+    .replace(/`([^`\n]+)`/g, (_, c) => `<code>${c}</code>`)
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/__([^_]+)__/g, '<strong>$1</strong>')
+    .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  const lines = safe.split('\n');
+  const out = [];
+  let list = null;
+  const closeList = () => { if (list) { out.push(`</${list}>`); list = null; } };
+  for (let i = 0; i < lines.length; i++) {
+    let line = lines[i].trim();
+    if (!line) { closeList(); continue; }
+    const bm = line.match(/^\u0000B(\d+)\u0000$/);
+    if (bm) { closeList(); out.push(blocks[Number(bm[1])]); continue; }
+    if (line.startsWith('|') && line.endsWith('|') && i + 1 < lines.length && /^\|[\s:|-]+\|$/.test(lines[i + 1].trim())) {
+      closeList();
+      const splitRow = (r) => r.trim().replace(/^\||\|$/g, '').split('|').map(c => inline(c.trim()));
+      const heads = splitRow(line); i += 2; const rows = [];
+      while (i < lines.length && lines[i].trim().startsWith('|') && lines[i].trim().endsWith('|')) { rows.push(splitRow(lines[i])); i++; }
+      i--;
+      out.push(`<table><thead><tr>${heads.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`);
+      continue;
+    }
+    let m;
+    if ((m = line.match(/^(#{1,4})\s+(.+)$/))) { closeList(); out.push(`<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`); continue; }
+    if (/^(-{3,}|\*{3,})$/.test(line)) { closeList(); out.push('<hr>'); continue; }
+    if ((m = line.match(/^&gt;\s?(.*)$/))) { closeList(); out.push(`<blockquote>${inline(m[1])}</blockquote>`); continue; }
+    if ((m = line.match(/^[-*+]\s+(.+)$/))) { if (list !== 'ul') { closeList(); out.push('<ul>'); list = 'ul'; } out.push(`<li>${inline(m[1])}</li>`); continue; }
+    if ((m = line.match(/^\d+[.)]\s+(.+)$/))) { if (list !== 'ol') { closeList(); out.push('<ol>'); list = 'ol'; } out.push(`<li>${inline(m[1])}</li>`); continue; }
+    closeList(); out.push(`<p>${inline(line)}</p>`);
+  }
+  closeList();
+  return out.join('').replace(/\u0000B(\d+)\u0000/g, (_, idx) => blocks[Number(idx)] || '');
+}
+function addMsg(role, content) {
+  const div = document.createElement('div');
+  const cls = role === 'user' ? 'user' : role === 'tool' ? 'tool' : 'assistant';
+  div.className = 'msg ' + cls + (cls === 'assistant' ? ' md' : '');
+  if (cls === 'assistant') div.innerHTML = renderMarkdown(content || ''); else div.textContent = content || '';
+  $('messages').appendChild(div); $('messages').scrollTop = 1e9; return div;
+}
+async function newSession() {
+  const data = await api('/api/v2/sessions', {method:'POST', body: JSON.stringify({title:'新会话'})});
+  await loadSessions(); await openSession(data.session.session_id);
+}
+async function send() {
+  const text = $('input').value.trim(); if (!text) return;
+  if (!currentSession) { setStatus('请先点击左侧“新建会话”', true); return; }
+  addMsg('user', text); $('input').value = ''; setStatus('思考中…');
+  try {
+    const data = await api('/api/v2/chat', {method:'POST', body: JSON.stringify({session_id: currentSession, message: text})});
+    addMsg('assistant', data.reply || '（无回复）');
+    if (data.tool_calls && data.tool_calls.length) {
+      addMsg('tool', '工具调用：' + data.tool_calls.map(t => `${t.name} ${t.ok ? '✓' : '✗'} ${t.duration_ms}ms`).join(' · '));
+      addTraceButton();
+    }
+    if (['确认','确认执行','确认创建','确认添加','确认提交','确定'].includes(text)) document.querySelectorAll('.proposal').forEach(el => el.remove());
+    if (data.proposal) { document.querySelectorAll('.proposal').forEach(el => el.remove()); await showProposal(data.proposal); }
+    setStatus('就绪'); await loadTasks(); await loadSessions();
+  } catch (e) { addMsg('assistant', '错误：' + e.message); setStatus('失败', true); }
+}
+const OP_LABELS = {create:'创建待办', update:'修改待办', reschedule:'延期任务', complete:'标记完成', reopen:'重开待办', archive:'归档待办', delete:'删除待办', set_reminder:'设置提醒', snooze_reminder:'稍后提醒', cancel_reminder:'取消提醒'};
+const PRIORITY_LABELS = {high:'高', medium:'中', low:'低'};
+function fmtTime(v) { if (!v) return ''; if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v; const d = new Date(v); return isNaN(d) ? v : d.toLocaleString('zh-CN', {hour12:false}); }
+function proposalRows(p, payload, taskTitle) {
+  const rows = []; const add = (k, v) => { if (v !== undefined && v !== null && String(v).trim() !== '') rows.push([k, v]); };
+  const taskRef = payload.task_id ? `#${payload.task_id}${taskTitle ? ' · ' + taskTitle : ''}` : '';
+  if (p.operation === 'create') {
+    add('标题', payload.title); add('课程', payload.course); add('截止日期', payload.due_at); add('优先级', PRIORITY_LABELS[payload.priority] || payload.priority); add('备注', payload.notes); add('标签', payload.tags);
+  } else if (p.operation === 'update') {
+    add('任务', taskRef);
+    const fields = [['title','标题'],['course','课程'],['due_at','截止日期'],['priority','优先级'],['notes','备注'],['tags','标签']];
+    fields.forEach(([k, label]) => { if (payload[k] !== undefined) add(label, k === 'priority' ? (PRIORITY_LABELS[payload[k]] || payload[k]) : payload[k]); });
+  } else if (p.operation === 'reschedule') {
+    add('任务', taskRef); add('新截止日期', payload.new_due_at || payload.due_at); add('原截止日期', payload.old_due_at);
+  } else if (['complete','reopen','archive','delete'].includes(p.operation)) {
+    add('任务', taskRef);
+  } else if (p.operation === 'set_reminder') {
+    add('任务', taskRef); add('提醒时间', fmtTime(payload.remind_at));
+  } else if (p.operation === 'snooze_reminder') {
+    add('提醒', `#${payload.reminder_id}`); add('延后', `${payload.minutes || 10} 分钟`);
+  } else if (p.operation === 'cancel_reminder') {
+    add('提醒', `#${payload.reminder_id}`);
+  } else {
+    add('操作', OP_LABELS[p.operation] || p.operation); if (taskRef) add('任务', taskRef);
+  }
+  if (!rows.length) add('操作', OP_LABELS[p.operation] || p.operation || '待确认');
+  return rows;
+}
+function confirmMessage(result) {
+  if (!result) return '已确认并执行。';
+  if (Array.isArray(result.results)) return result.results.map(confirmMessage).join('\n\n');
+  if (result.task) return `已确认并执行：${result.task.title}（任务 #${result.task.task_id}，截止 ${result.task.due_at}）。`;
+  if (result.reminder) return `已确认并执行提醒（提醒 #${result.reminder.reminder_id}）。`;
+  if (result.deleted) return '已确认删除该待办。';
+  return '已确认并执行。';
+}
+async function showProposal(p) {
+  const items = (p.items || []).filter(item => !item.consumed);
+  const titles = {};
+  await Promise.all(items.map(async (item) => {
+    const tid = item.payload && item.payload.task_id;
+    if (tid && !titles[tid]) { try { const t = await api('/api/v2/tasks/' + tid); titles[tid] = t.task.title; } catch (e) {} }
+  }));
+  const body = items.map((item, idx) => {
+    const payload = item.payload || {};
+    const rows = proposalRows(p, payload, titles[payload.task_id] || '');
+    const head = items.length > 1 ? `<div class="proposal-group">条目 ${idx + 1}</div>` : '';
+    return head + rows.map(([k, v]) => `<div class="proposal-row"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div></div>`).join('');
+  }).join('');
+  const count = items.length || 1;
+  const deleteMode = p.operation === 'delete';
+  const box = document.createElement('div'); box.className = 'proposal';
+  box.innerHTML = `<div class="proposal-head"><b>${esc(OP_LABELS[p.operation] || '待确认操作')}${count > 1 ? `（${count} 项）` : ''}</b><span class="proposal-chip">待确认</span></div><div class="proposal-body">${body}</div><div class="proposal-note">确认后才会写入待办库；拒绝不会改动任何数据${deleteMode ? '；删除不可恢复' : ''}。</div><div class="proposal-actions"><button class="btn primary" data-act="ok">${deleteMode ? '确认删除' : '确认执行'}${count > 1 ? `（${count} 项）` : ''}</button><button class="btn" data-act="no">拒绝</button></div>`;
+  const ok = box.querySelector('[data-act="ok"]'), no = box.querySelector('[data-act="no"]');
+  ok.onclick = async () => {
+    if (deleteMode && !window.confirm(`确定删除这 ${count} 项待办？删除后不可恢复。`)) return;
+    ok.disabled = true;
+    try { const data = await api('/api/v2/proposals/' + encodeURIComponent(p.proposal_id) + '/confirm', {method:'POST', body: JSON.stringify({session_id: currentSession})}); box.remove(); addMsg('assistant', confirmMessage(data.result)); await loadTasks(); setStatus('已执行'); } catch (e) { ok.disabled = false; setStatus(e.message, true); }
+  };
+  no.onclick = async () => { try { await api('/api/v2/proposals/' + encodeURIComponent(p.proposal_id) + '/reject', {method:'POST', body: JSON.stringify({session_id: currentSession})}); box.remove(); addMsg('assistant', '已拒绝该提案，没有写入任何数据。'); setStatus('已拒绝'); } catch (e) { setStatus(e.message, true); } };
+  $('messages').appendChild(box);
+  requestAnimationFrame(() => { box.scrollIntoView({block: 'end'}); $('messages').scrollTop = 1e9; });
+}
+async function loadTasks() {
+  try { const data = await api('/api/v2/tasks'); $('tasks').innerHTML = data.items.length ? data.items.map(t => `<div class="item"><b>${esc(t.title)}</b><div class="muted">${esc(t.course)} · 截止 ${esc(t.due_at)} · ${esc(t.status)}</div><button class="btn remind" data-id="${t.task_id}" style="margin-top:5px;padding:3px 7px">设提醒</button></div>`).join('') : '<div class="empty">暂无待办</div>'; document.querySelectorAll('.remind').forEach(el => el.onclick = () => setReminder(el.dataset.id)); } catch(e) { $('tasks').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; }
+}
+async function setReminder(taskId) {
+  const remindAt = prompt('提醒时间（ISO，如 2026-12-20T09:00:00Z）');
+  if (!remindAt) return;
+  try { await api('/api/v2/reminders', {method:'POST', body: JSON.stringify({task_id: Number(taskId), remind_at: remindAt})}); setStatus('提醒已设置'); } catch(e) { setStatus(e.message, true); }
+}
+function addTraceButton() {
+  const btn = document.createElement('button'); btn.className = 'btn'; btn.textContent = '查看工具详情'; btn.style.cssText = 'align-self:flex-start;padding:4px 8px;font-size:11px';
+  btn.onclick = showTraces; $('messages').appendChild(btn);
+}
+async function showTraces() {
+  try {
+    const data = await api('/api/v2/tool-calls?session_id=' + encodeURIComponent(currentSession));
+    $('trace-body').textContent = data.items.length ? data.items.map(t => `[${t.created_at}] ${t.name} ${t.status} ${t.duration_ms}ms\n参数: ${JSON.stringify(t.arguments)}\n结果: ${JSON.stringify(t.result)}\n`).join('\n') : '本会话暂无工具调用';
+    $('trace-panel').style.display = 'block';
+  } catch(e) { setStatus(e.message, true); }
+}
+let lastNotificationId = 0;
+let notesReady = false;
+async function loadNotes() {
+  try { const data = await api('/api/v2/notifications'); $('notifications').innerHTML = data.items.length ? data.items.map(n => `<div class="item ${n.read_at?'':'unread'}" data-id="${n.notification_id}"><b>${esc(n.title)}</b><div class="muted">${esc(n.body)}</div></div>`).join('') : '<div class="empty">暂无通知</div>'; document.querySelectorAll('#notifications .item.unread').forEach(el => el.onclick = async () => { await api('/api/v2/notifications/' + el.dataset.id + '/read', {method:'POST'}); loadNotes(); });
+    if (!notesReady) { notesReady = true; lastNotificationId = Math.max(0, ...data.items.map(n => n.notification_id)); }
+    else if ('Notification' in window && Notification.permission === 'granted') { data.items.filter(n => n.notification_id > lastNotificationId).forEach(n => new Notification(n.title, {body:n.body})); lastNotificationId = Math.max(lastNotificationId, ...data.items.map(n => n.notification_id)); }
+  } catch(e) { $('notifications').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; }
+}
+$('new-session').onclick = () => newSession().catch(e => setStatus(e.message, true));
+$('send').onclick = send;
+$('input').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
+$('refresh-tasks').onclick = loadTasks; $('refresh-notes').onclick = loadNotes;
+$('scan-notes').onclick = async () => { try { await api('/api/v2/reminders/scan', {method:'POST'}); await loadNotes(); setStatus('已扫描提醒'); } catch(e) { setStatus(e.message, true); } };
+$('enable-browser').onclick = async () => { if (!('Notification' in window)) { setStatus('浏览器不支持通知', true); return; } const p = await Notification.requestPermission(); setStatus(p === 'granted' ? '浏览器通知已开启' : '未授权浏览器通知', p !== 'granted'); };
+$('trace-close').onclick = () => { $('trace-panel').style.display = 'none'; };
+$('logout').onclick = async () => { await ensureCsrf(); await fetch('/api/auth/logout', {method:'POST', headers:{'X-CSRF-Token':csrfToken}}); location.href = '/login'; };
+ensureCsrf().then(initWorkbench).then(() => { loadTasks(); loadNotes(); }).catch(e => setStatus(e.message, true));
+setInterval(loadNotes, 30000);
+</script>
+</body>
+</html>

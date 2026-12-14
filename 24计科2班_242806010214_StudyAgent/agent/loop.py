@@ -54,11 +54,15 @@ class AgentLoop:
         max_steps: int = 8,
         tool_registry: ToolRegistry | None = None,
         proposals: ProposalCoordinator | None = None,
+        definitions: list[dict[str, Any]] | None = None,
+        enable_v1_proposal_bridge: bool = True,
     ) -> None:
         self.llm = llm
         self.confirmations = confirmations
         self.tools = tool_registry or build_default_registry()
         self.proposals = proposals or ProposalCoordinator(confirmations)
+        self.definitions = definitions or TOOL_DEFINITIONS
+        self.enable_v1_proposal_bridge = enable_v1_proposal_bridge
         self.sessions = sessions or SessionStore()
         self.logger = logger or _NullLogger()
         self.max_steps = max(1, max_steps)
@@ -75,6 +79,9 @@ class AgentLoop:
         *,
         today: date | None = None,
         event: dict[str, Any] | None = None,
+        tenant_context: Any | None = None,
+        approved_proposal_id: str | None = None,
+        proposal_index: int = 0,
     ) -> AgentTurnResult:
         if self.llm is None:
             return AgentTurnResult(
@@ -89,10 +96,13 @@ class AgentLoop:
             confirmations=self.confirmations,
             session_id=session_id,
             today=today,
+            tenant_context=tenant_context,
+            approved_proposal_id=approved_proposal_id,
+            proposal_index=proposal_index,
         )
 
         messages: list[dict[str, Any]] = [
-            {"role": "system", "content": build_system_prompt(today)}
+            {"role": "system", "content": build_system_prompt(today, v2=not self.enable_v1_proposal_bridge)}
         ]
         messages.extend(self.sessions.history(session_id))
 
@@ -105,6 +115,7 @@ class AgentLoop:
         self.sessions.append(session_id, {"role": "user", "content": user_text})
 
         proposal_id: str | None = None
+        v2_proposal_view: dict[str, Any] | None = None
         allow_new_proposal = event is None
         traces: list[ToolCallTrace] = []
         reply: str | None = None
@@ -123,7 +134,7 @@ class AgentLoop:
             )
             started = time.perf_counter()
             try:
-                assistant = self.llm.chat(messages, TOOL_DEFINITIONS)
+                assistant = self.llm.chat(messages, self.definitions)
             except LLMError as exc:
                 self._log(
                     "llm_error",
@@ -185,6 +196,8 @@ class AgentLoop:
                     result = self._execute_tool_call(call.name, arguments, ctx)
 
                 if (
+                    self.enable_v1_proposal_bridge
+                    and
                     call.name == "create_task"
                     and allow_new_proposal
                     and isinstance(arguments, dict)
@@ -213,6 +226,12 @@ class AgentLoop:
                                 code=exc.code,
                                 message=exc.message,
                             )
+
+                if isinstance(result, dict) and result.get("ok") is False:
+                    details = (result.get("error") or {}).get("details") or {}
+                    candidate = details.get("proposal")
+                    if isinstance(candidate, dict):
+                        v2_proposal_view = candidate
 
                 duration_tool = int((time.perf_counter() - tool_started) * 1000)
                 error_code = None
@@ -252,7 +271,7 @@ class AgentLoop:
             reply = "已达到最大工具调用步数，请缩小问题范围后重试。"
             error = "MAX_STEPS"
 
-        proposal_view = self._proposal_view(proposal_id, event)
+        proposal_view = self._proposal_view(proposal_id, event) or v2_proposal_view
         self._log(
             "turn_end",
             session_id=session_id,
@@ -282,6 +301,14 @@ class AgentLoop:
 
     def latest_proposal(self, session_id: str) -> Proposal | None:
         return self.proposals.latest(session_id)
+
+    def confirm_v2(self, conn: Any, tenant_context: Any, session_id: str, proposal_id: str) -> dict[str, Any]:
+        """Confirm + execute a persistent v2 proposal without a second LLM turn."""
+        from services.task_commands import TaskCommandService
+
+        service = TaskCommandService(conn, tenant_context)
+        service.confirm(session_id, proposal_id)
+        return service.execute(proposal_id)
 
     def _execute_tool_call(self, name: str, arguments: dict[str, Any], ctx: ToolContext) -> dict:
         return self.tools.dispatch(name, arguments, ctx)

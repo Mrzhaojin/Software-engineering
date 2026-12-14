@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://studyagent.local/schemas/archive_task.input.schema.json",
+  "title": "archive_task 输入",
+  "description": "归档任务；需要用户确认。",
+  "type": "object",
+  "properties": {
+    "task_id": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "任务 ID"
+    }
+  },
+  "required": [
+    "task_id"
+  ],
+  "additionalProperties": false
+}

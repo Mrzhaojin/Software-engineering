@@ -1,0 +1,38 @@
+@startuml sequence-v2-reminder
+title 顺序图：V2-UC-07 站内提醒调度与通知
+participant "APScheduler" as SCH
+control "ReminderRepository" as RR
+control "TaskRepository" as TR
+control "NotificationService" as NS
+control "NotificationRepository" as NR
+actor "学生/浏览器" as S
+
+SCH -> RR : M1 findDue(now, status=pending)
+RR --> SCH : List<Reminder>
+loop 每个到期提醒
+  SCH -> TR : M2 getTask(reminder.taskId)
+  TR --> SCH : Task
+  alt 任务已完成/已删除
+    SCH -> RR : M3 cancel(reminderId)
+  else 任务未完成
+    SCH -> NS : M4 createNotification(tenantId, userId, reminder)
+    NS -> NR : M5 insertUnique(notification)
+    NR --> NS : notificationId
+    SCH -> RR : M6 markSent(reminderId)
+  end
+end
+
+S -> NS : M7 GET /api/notifications
+NS -> NR : M8 listUnread(userId, tenantId)
+NR --> NS : List<Notification>
+NS --> S : M9 未读通知/红点
+S -> NS : M10 markRead(notificationId)
+NS -> NR : M11 updateReadAt(notificationId, userId)
+NR --> NS : ok
+NS --> S : M12 已读状态
+
+note right of NR
+  notifications 唯一键 (reminder_id, user_id) 防重复；
+  任务完成后取消未发提醒；snooze 更新 remind_at。
+end note
+@enduml

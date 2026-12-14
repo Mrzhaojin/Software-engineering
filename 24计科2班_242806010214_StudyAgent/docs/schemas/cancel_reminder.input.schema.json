@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://studyagent.local/schemas/cancel_reminder.input.schema.json",
+  "title": "cancel_reminder 输入",
+  "description": "取消提醒；需要提案确认。",
+  "type": "object",
+  "properties": {
+    "reminder_id": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "提醒 ID"
+    }
+  },
+  "required": [
+    "reminder_id"
+  ],
+  "additionalProperties": false
+}

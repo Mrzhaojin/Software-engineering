@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StudyAgent · 工具调用记录</title>
+  <style>
+    :root{--ink:#14213d;--muted:#667085;--line:#dbe4f0;--brand:#2563eb;--bg:#f3f7fc;--card:#fff}
+    *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI","Microsoft YaHei",sans-serif}
+    .wrap{max-width:1180px;margin:0 auto;padding:24px 20px 50px}
+    .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px}
+    h1{margin:0 0 6px;font-size:24px} .sub{color:var(--muted);font-size:13px;margin:0}
+    .btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 12px;cursor:pointer;font-size:13px;color:var(--ink);text-decoration:none;display:inline-block} .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:700}
+    .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:14px}
+    select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px;background:#fff;color:var(--ink);min-width:160px}
+    .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:16px}
+    .stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px} .stat b{display:block;font-size:22px;line-height:1.2} .stat span{font-size:12px;color:var(--muted)}
+    .card{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden} .card.err{border-color:#fca5a5}
+    .head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 14px;cursor:pointer} .head:hover{background:#f8fafc}
+    .name{font-weight:700;font-size:14px;font-family:Consolas,monospace} .badge{font-size:11px;border-radius:999px;padding:2px 8px;font-weight:700}
+    .badge.ok{background:#dcfce7;color:#166534} .badge.error{background:#fee2e2;color:#991b1b} .badge.pending{background:#fef3c7;color:#92400e}
+    .card.pending{border-color:#fcd34d}
+    .meta{color:var(--muted);font-size:12px} .spacer{flex:1} .toggle{font-size:12px;color:var(--brand)}
+    .body{display:none;border-top:1px dashed var(--line);padding:12px 14px;background:#fbfdff} .card.open .body{display:block}
+    .cols{display:grid;grid-template-columns:1fr 1fr;gap:12px} .label{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.04em;margin-bottom:4px}
+    pre{margin:0;background:#0f172a;color:#e2e8f0;border-radius:9px;padding:10px;font-size:11px;line-height:1.55;overflow:auto;max-height:320px;white-space:pre-wrap;word-break:break-word}
+    .empty{background:#fff;border:1px dashed var(--line);border-radius:12px;padding:36px;text-align:center;color:var(--muted);font-size:14px} .error{color:#b91c1c;font-size:13px;padding:8px 0}
+    @media(max-width:800px){.stats{grid-template-columns:repeat(2,1fr)}.cols{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div><h1>工具调用记录</h1><p class="sub">查看 StudyAgent 实际调用了哪些工具、传入什么、返回什么；只展示当前账号会话内的记录。生成提案时显示“待确认”，用户确认写库后会追加一条“成功”记录。</p></div>
+    <div><a class="btn" href="/v2">← 返回工作台</a></div>
+  </div>
+  <div class="toolbar">
+    <select id="session-filter"><option value="">全部会话</option></select>
+    <select id="status-filter"><option value="">全部状态</option><option value="ok">成功</option><option value="pending">待确认</option><option value="error">失败</option></select>
+    <button class="btn primary" id="refresh">刷新</button>
+    <span class="meta" id="loaded"></span>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="stat-total">0</b><span>调用次数</span></div>
+    <div class="stat"><b id="stat-ok">0</b><span>成功</span></div>
+    <div class="stat"><b id="stat-pending">0</b><span>待确认</span></div>
+    <div class="stat"><b id="stat-err">0</b><span>失败</span></div>
+    <div class="stat"><b id="stat-avg">0 ms</b><span>平均耗时</span></div>
+  </div>
+  <div id="list"><div class="empty">加载中…</div></div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+function esc(v){return String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function pretty(v){try{return JSON.stringify(v,null,2);}catch(e){return String(v);}}
+async function loadSessions() {
+  const r = await fetch('/api/v2/sessions'); const data = await r.json();
+  if (!data.ok) return;
+  $('session-filter').innerHTML = '<option value="">全部会话</option>' + data.items.map(s => `<option value="${esc(s.session_id)}">${esc(s.title)} · ${esc(s.session_id)}</option>`).join('');
+}
+async function loadCalls() {
+  $('list').innerHTML = '<div class="empty">加载中…</div>';
+  const params = new URLSearchParams({limit:'200'});
+  if ($('session-filter').value) params.set('session_id', $('session-filter').value);
+  if ($('status-filter').value) params.set('status', $('status-filter').value);
+  try {
+    const r = await fetch('/api/v2/tool-calls?' + params.toString()); const data = await r.json();
+    if (!r.ok || !data.ok) throw new Error((data.error && data.error.message) || '加载失败');
+    const items = data.items || [];
+    const ok = items.filter(x => x.status === 'ok').length; const pending = items.filter(x => x.status === 'pending').length; const err = items.length - ok - pending;
+    const totalMs = items.reduce((s, x) => s + (Number(x.duration_ms) || 0), 0);
+    $('stat-total').textContent = items.length; $('stat-ok').textContent = ok; $('stat-pending').textContent = pending; $('stat-err').textContent = err;
+    $('stat-avg').textContent = items.length ? Math.round(totalMs / items.length) + ' ms' : '0 ms';
+    $('loaded').textContent = '共 ' + items.length + ' 条 · 最近在前';
+    if (!items.length) { $('list').innerHTML = '<div class="empty">还没有工具调用记录。回到工作台发一条会触发工具的指令，例如“帮我看看有哪些待办”。</div>'; return; }
+    $('list').innerHTML = items.map(item => {
+      const statusLabel = item.status === 'ok' ? '成功' : (item.status === 'pending' ? '待确认' : '失败');
+      const statusCls = item.status === 'ok' ? 'ok' : (item.status === 'pending' ? 'pending' : 'error');
+      const errText = item.status === 'pending' ? ' · 等待卡片确认（尚未写库）' : (item.status === 'error' && item.error_code ? ` · ${esc(item.error_code)}` : '');
+      return `<div class="card ${item.status === 'error' ? 'err' : (item.status === 'pending' ? 'pending' : '')}">
+        <div class="head">
+          <span class="name">${esc(item.name)}</span><span class="badge ${statusCls}">${statusLabel}</span>
+          <span class="meta">${esc(item.duration_ms ?? '-')} ms · ${esc(item.created_at)} · 会话：${esc(item.session_title || item.session_id)}${errText}</span>
+          <span class="spacer"></span><span class="toggle">展开参数/结果 ▾</span>
+        </div>
+        <div class="body"><div class="cols"><div><div class="label">参数 arguments</div><pre>${esc(pretty(item.arguments))}</pre></div><div><div class="label">结果 result</div><pre>${esc(pretty(item.result))}</pre></div></div></div>
+      </div>`;
+    }).join('');
+    document.querySelectorAll('.card .head').forEach(h => h.onclick = () => h.parentElement.classList.toggle('open'));
+  } catch(e) { $('list').innerHTML = '<div class="error">' + esc(e.message) + '</div>'; }
+}
+$('refresh').onclick = loadCalls; $('session-filter').onchange = loadCalls; $('status-filter').onchange = loadCalls;
+loadSessions().then(loadCalls);
+</script>
+</body>
+</html>

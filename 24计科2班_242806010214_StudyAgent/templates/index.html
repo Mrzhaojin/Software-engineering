@@ -12,7 +12,13 @@
       <h1>StudyAgent</h1>
       <p class="subtitle">查作业 · 看待办 · 做计划 · 确认后写入</p>
     </div>
-    <span class="status-chip {{ 'ok' if llm_configured else 'warn' }}">{{ model_name }}</span>
+    <div style="display:flex;align-items:center;gap:10px">
+      <span class="status-chip {{ 'ok' if llm_configured else 'warn' }}">{{ model_name }}</span>
+      {% if current_user %}
+      <span style="font-size:13px;color:#64748b">{{ current_user }}</span>
+      <button id="logout" type="button" style="padding:6px 10px;border:1px solid #cbd5e1;background:#fff;border-radius:7px;cursor:pointer;font-size:12px">退出</button>
+      {% endif %}
+    </div>
   </header>
 
   {% if not llm_configured %}
@@ -32,5 +38,13 @@
   </footer>
 
   <script src="{{ url_for('static', filename='app.js') }}"></script>
+  {% if current_user %}
+  <script>
+    document.getElementById('logout')?.addEventListener('click', async () => {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      window.location.href = '/login';
+    });
+  </script>
+  {% endif %}
 </body>
 </html>

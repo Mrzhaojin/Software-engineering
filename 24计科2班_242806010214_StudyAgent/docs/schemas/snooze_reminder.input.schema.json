@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://studyagent.local/schemas/snooze_reminder.input.schema.json",
+  "title": "snooze_reminder 输入",
+  "description": "稍后提醒；需要提案确认。",
+  "type": "object",
+  "properties": {
+    "reminder_id": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "提醒 ID"
+    },
+    "minutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10080,
+      "description": "延后分钟数"
+    }
+  },
+  "required": [
+    "reminder_id",
+    "minutes"
+  ],
+  "additionalProperties": false
+}

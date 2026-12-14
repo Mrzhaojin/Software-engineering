@@ -1,0 +1,168 @@
+@startuml class-diagram-v2
+title StudyAgent v2 核心类图（认证/多租户/会话/提案/任务/提醒）
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+
+package "auth" {
+  class Tenant {
+    + id
+    + name
+    + createdAt
+  }
+  class User {
+    + id
+    + username
+    + passwordHash
+    + createdAt
+  }
+  class Membership {
+    + role
+  }
+  class InviteCode {
+    + code
+    + maxUses
+    + usedCount
+    + expiresAt
+  }
+  class AuthService {
+    + register(invite, user, password)
+    + login(username, password)
+  }
+  class TenantContext {
+    + tenantId
+    + userId
+  }
+}
+
+package "conversation" {
+  class ChatSession {
+    + id
+    + title
+    + pinned
+    + archived
+  }
+  class Message {
+    + id
+    + role
+    + content
+    + createdAt
+  }
+  class ToolCall {
+    + id
+    + name
+    + argsJson
+    + resultJson
+    + status
+    + durationMs
+  }
+}
+
+package "proposal" {
+  class Proposal {
+    + id
+    + operation
+    + status
+    + expiresAt
+  }
+  class ProposalItem {
+    + index
+    + targetId
+    + payloadJson
+    + consumed
+  }
+  class ProposalCoordinator {
+    + propose(operation, payload)
+    + confirm(proposalId)
+    + reject(proposalId)
+    + consume(proposalId, index)
+  }
+}
+
+package "task" {
+  class Task {
+    + id
+    + title
+    + course
+    + dueAt
+    + priority
+    + status
+    + notes
+  }
+  class Reminder {
+    + id
+    + remindAt
+    + status
+    + snoozedUntil
+  }
+  class Notification {
+    + id
+    + title
+    + body
+    + readAt
+  }
+  class UserPreference {
+    + quietHours
+    + channels
+    + dailyDigest
+  }
+}
+
+package "agent" {
+  class AgentLoop {
+    + runTurn(sessionId, message)
+    + confirm(sessionId, proposalId)
+    + reject(sessionId, proposalId)
+  }
+  class ToolRegistry {
+    + register(tool)
+    + dispatch(name, args, ctx)
+  }
+  abstract class AbstractTool {
+    + execute(ctx, args)
+    # validate(args)
+    # run(ctx, args)
+  }
+}
+
+package "scheduler" {
+  class ReminderScheduler {
+    + scanDueReminders()
+  }
+  class NotificationService {
+    + createNotification(reminder)
+    + listUnread(userId, tenantId)
+    + markRead(notificationId)
+  }
+}
+
+Tenant "1" *-- "1..*" User : 个人工作区
+Tenant "1" *-- "0..*" Membership
+User "1" *-- "0..*" ChatSession : 拥有
+User "1" *-- "0..*" Task : 拥有
+User "1" *-- "0..*" Notification : 接收
+User "1" *-- "0..1" UserPreference
+Membership "0..*" -- "1" User
+ChatSession "1" *-- "1..*" Message
+ChatSession "1" *-- "0..*" ToolCall : 记录
+Proposal "1" *-- "1..*" ProposalItem
+Task "1" *-- "0..*" Reminder : 设置
+AgentLoop "1" --> "1" ToolRegistry
+ToolRegistry "1" o-- "0..*" AbstractTool
+AgentLoop "1" --> "1" ProposalCoordinator
+ProposalCoordinator "1" --> "1" Proposal
+ReminderScheduler ..> Reminder : 扫描
+ReminderScheduler ..> NotificationService : 创建通知
+NotificationService ..> Notification : 写入
+AuthService ..> User
+AuthService ..> Tenant
+AuthService ..> InviteCode
+
+note right of ProposalCoordinator
+  所有 Agent 写操作统一走 Proposal；
+  删除二次确认；消费一次性。
+end note
+note bottom of AbstractTool
+  具体工具：查询 5 + 任务写 7 + 提醒 3（约 15 个），
+  Repository/Controller 类见 docs/10，不在本核心图展开。
+end note
+@enduml

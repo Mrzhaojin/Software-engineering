@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StudyAgent · {{ '注册' if mode == 'register' else '登录' }}</title>
+  <style>
+    :root { --ink:#172033; --muted:#64748b; --line:#dbe4f0; --brand:#2563eb; --bg:#eef4fb; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; display:grid; place-items:center; background:radial-gradient(circle at 20% 10%, #dbeafe, transparent 45%), var(--bg); color:var(--ink); font-family:"Segoe UI","Microsoft YaHei",sans-serif; }
+    .card { width:min(440px, calc(100vw - 32px)); background:#fff; border:1px solid var(--line); border-radius:18px; padding:28px; box-shadow:0 20px 60px rgba(30,64,175,.12); }
+    .brand { font-size:13px; letter-spacing:.12em; color:var(--brand); font-weight:700; }
+    h1 { margin:8px 0 6px; font-size:24px; }
+    .sub { margin:0 0 20px; color:var(--muted); font-size:13px; line-height:1.6; }
+    .tabs { display:flex; gap:8px; margin-bottom:18px; }
+    .tabs a { flex:1; text-align:center; padding:9px; border:1px solid var(--line); border-radius:9px; color:var(--muted); text-decoration:none; font-size:14px; }
+    .tabs a.active { background:#eff6ff; border-color:#93c5fd; color:#1d4ed8; font-weight:600; }
+    label { display:block; font-size:13px; font-weight:600; margin:12px 0 6px; }
+    input { width:100%; padding:11px 12px; border:1px solid var(--line); border-radius:9px; font-size:14px; outline:none; }
+    input:focus { border-color:#93c5fd; box-shadow:0 0 0 3px #dbeafe; }
+    button { width:100%; margin-top:18px; padding:11px; border:0; border-radius:9px; background:var(--brand); color:#fff; font-size:15px; font-weight:700; cursor:pointer; }
+    button:disabled { opacity:.6; cursor:wait; }
+    .error { display:none; margin-top:12px; padding:10px; border-radius:8px; background:#fef2f2; color:#b91c1c; font-size:13px; }
+    .hint { margin-top:16px; color:var(--muted); font-size:12px; line-height:1.6; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="brand">STUDYAGENT</div>
+    <h1>{{ '创建个人工作区' if mode == 'register' else '登录学习助理' }}</h1>
+    <p class="sub">{{ '使用邀请码注册；每个账号拥有独立工作区。' if mode == 'register' else '登录后继续你的会话、任务和提醒。' }}</p>
+    <nav class="tabs">
+      <a class="{{ 'active' if mode != 'register' else '' }}" href="{{ url_for('auth.login_page') }}">登录</a>
+      <a class="{{ 'active' if mode == 'register' else '' }}" href="{{ url_for('auth.register_page') }}">邀请码注册</a>
+    </nav>
+    <form id="auth-form">
+      {% if mode == 'register' %}
+      <label for="invite">邀请码</label>
+      <input id="invite" autocomplete="off" placeholder="例如 INV-2026" required>
+      {% endif %}
+      <label for="username">用户名</label>
+      <input id="username" autocomplete="username" placeholder="2–32 位" required>
+      <label for="password">密码</label>
+      <input id="password" type="password" autocomplete="{{ 'new-password' if mode == 'register' else 'current-password' }}" placeholder="至少 8 位" required>
+      {% if mode == 'register' %}
+      <label for="password2">确认密码</label>
+      <input id="password2" type="password" autocomplete="new-password" required>
+      {% endif %}
+      <button id="submit" type="submit">{{ '注册并进入' if mode == 'register' else '登录' }}</button>
+      <div class="error" id="error"></div>
+    </form>
+    <p class="hint">登录会话使用 HttpOnly Cookie；当前 HTTP 部署不启用 Secure Cookie。</p>
+  </main>
+  <script>
+    const mode = {{ mode|tojson }};
+    let csrfToken = '';
+    async function ensureCsrf() {
+      if (csrfToken) return csrfToken;
+      const resp = await fetch('/api/auth/csrf');
+      const data = await resp.json();
+      csrfToken = data.csrf_token || '';
+      return csrfToken;
+    }
+    const form = document.getElementById('auth-form');
+    const errorBox = document.getElementById('error');
+    const button = document.getElementById('submit');
+    function showError(msg) { errorBox.textContent = msg; errorBox.style.display = 'block'; }
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errorBox.style.display = 'none';
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value;
+      if (mode === 'register') {
+        const password2 = document.getElementById('password2').value;
+        if (password !== password2) { showError('两次密码不一致'); return; }
+      }
+      const payload = { username, password };
+      if (mode === 'register') payload.invite_code = document.getElementById('invite').value.trim();
+      button.disabled = true;
+      try {
+        await ensureCsrf();
+        const resp = await fetch(mode === 'register' ? '/api/auth/register' : '/api/auth/login', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken }, body: JSON.stringify(payload)
+        });
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) { showError((data.error && data.error.message) || '操作失败'); return; }
+        window.location.href = '/v2';
+      } catch (err) { showError('网络错误，请重试'); }
+      finally { button.disabled = false; }
+    });
+  </script>
+</body>
+</html>

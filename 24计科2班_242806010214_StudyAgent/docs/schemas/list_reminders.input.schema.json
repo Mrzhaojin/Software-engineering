@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://studyagent.local/schemas/list_reminders.input.schema.json",
+  "title": "list_reminders 输入",
+  "description": "列出当前租户提醒，可按任务过滤。",
+  "type": "object",
+  "properties": {
+    "task_id": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "任务 ID"
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}

@@ -3,6 +3,7 @@ from __future__ import annotations
 import shutil
 import sys
 import uuid
+import os
 from pathlib import Path
 
 import pytest
@@ -10,6 +11,9 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+
+# v1 回归测试显式关闭认证；v2 测试用 monkeypatch 设为 1。
+os.environ.setdefault("STUDYAGENT_AUTH_ENABLED", "0")
 
 from db.connection import connect  # noqa: E402
 from db.init import init_db  # noqa: E402

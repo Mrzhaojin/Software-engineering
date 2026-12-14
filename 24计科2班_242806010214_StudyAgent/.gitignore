@@ -26,8 +26,9 @@ eval/results.jsonl
 eval/evidence/
 logs/
 
-# 本地数据库（样例库单独放行）
+# 本地数据库与迁移前备份（样例库单独放行）
 *.db
+*.bak
 *.sqlite
 *.sqlite3
 instance/

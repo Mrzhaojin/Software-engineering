@@ -1,0 +1,33 @@
+@startuml sequence-v2-register-login
+title 顺序图：V2-UC-01 邀请码注册/登录（个人工作区）
+actor "访客" as Guest
+boundary "AuthController" as AC
+control "AuthService" as AS
+control "UserRepository" as UR
+control "SessionStore" as SS
+
+Guest -> AC : M1 提交邀请码/用户名/密码
+activate AC
+AC -> AS : M2 register(inviteCode, username, password)
+activate AS
+AS -> UR : M3 validateInvite(code)
+UR --> AS : 邀请码有效/剩余次数
+alt 邀请码有效且用户名未占用
+  AS -> UR : M4 createUserAndTenant(username, passwordHash)
+  UR --> AS : User + Tenant + Membership
+  AS -> SS : M5 createSession(userId, tenantId)
+  SS --> AS : sessionId
+  AS --> AC : M6 LoginResult(sessionId)
+  AC --> Guest : M7 登录成功，进入个人工作区
+else 邀请码无效/超次/用户名重复
+  AS --> AC : M6 AuthError(reason)
+  AC --> Guest : M7 提示错误，不创建账号
+end
+deactivate AS
+deactivate AC
+
+note right of AS
+  注册事务：邀请码消费、User/Tenant/Membership 创建、
+  登录会话建立必须原子；失败不留下半套租户。
+end note
+@enduml
