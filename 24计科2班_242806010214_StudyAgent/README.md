@@ -284,7 +284,8 @@ v2 共 14 个 Agent 工具，全部已接入 `build_v2_registry()` 与 `V2_TOOL_
 - [uml/v2/01-use-case/use-case-diagram.drawio](uml/v2/01-use-case/use-case-diagram.drawio)：v2 用例图 draw.io 审阅件。
 - [uml/v2/02-static/class-diagram.drawio](uml/v2/02-static/class-diagram.drawio)：v2 核心类图 draw.io 审阅件。
 - [uml/v2/03-interaction/sequence-diagrams-v2.drawio](uml/v2/03-interaction/sequence-diagrams-v2.drawio)：v2 顺序图三页 draw.io 审阅件。
-- [docs/11-v2编码与迁移.md](docs/11-v2编码与迁移.md)：v2 第一切片（迁移 + AuthService）记录与下一批切片。
+- [docs/11-v2编码与迁移.md](docs/11-v2编码与迁移.md)：v2 迁移、认证、工具、会话、提醒与排障记录。
+- [docs/12-工具调用演示脚本.md](docs/12-工具调用演示脚本.md)：面向老师的 14 工具演示脚本、真实调用 JSON、安全点与问答。
 - [docs/schemas/](docs/schemas/)：机器可读的输入、输出与统一信封 schema。
 
 ## 12. 参考
