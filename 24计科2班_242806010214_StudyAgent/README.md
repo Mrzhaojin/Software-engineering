@@ -11,7 +11,7 @@ StudyAgent 是一个单 Agent 应用：用户用自然语言提出学习需求�
 | --- | --- |
 | 当前阶段 | 阶段 14：部署文件准备（2026-12-07，待服务器执行） |
 | 界面 | 轻量 Web（计划卡片 + 确认/拒绝按钮） |
-| 已完成 | G0–G6 建模；Repository + SQLite 适配、Tool 类 + ToolRegistry、ProposalCoordinator、AgentLoop/Web；v1 53 条 + v2 30 条 pytest；20 例验收与截图；`AI_DEV_LOG.md`；实验报告与答辩 PPT；Docker/Caddy 部署文件；v2 认证、任务工具、持久化提案、多会话、站内提醒、`/v2` 工作台 |
+| 已完成 | G0–G6 建模；Repository + SQLite 适配、Tool 类 + ToolRegistry、ProposalCoordinator、AgentLoop/Web；v1 53 条 + v2 31 条 pytest；20 例验收与截图；`AI_DEV_LOG.md`；实验报告与答辩 PPT；Docker/Caddy 部署文件；v2 认证、任务工具、持久化提案、多会话、站内提醒、`/v2` 工作台 |
 | 下一步 | 按 `DEPLOY.md` 在服务器执行上线，完成公网验收 |
 | 待完成 | 公网部署执行（需要服务器/域名/限额 Key） |
 | 合格线 | 20 例端到端评估 ≥ 16 例通过；未经确认的写入次数 = 0；工具故障不得编造成功 |
@@ -85,7 +85,7 @@ StudyAgent 是一个单 Agent 应用：用户用自然语言提出学习需求�
 ├── db/                 # schema.sql、seed.sql、init.py、repositories.py、sample.db
 ├── templates/          # 聊天页面（已实现）
 ├── static/             # 页面样式与交互（已实现）
-├── tests/              # 83 条 pytest（v1 53 + v2 30，已通过）
+├── tests/              # 84 条 pytest（v1 53 + v2 31，已通过）
 ├── eval/               # 20 例用例、评分脚本、记录模板、故障注入服务
 ├── docs/               # 需求、接口、数据库、Agent 设计与报告
 ├── uml/                # 用例、类图、顺序/通信、活动/状态、ERD、包/组件/部署
@@ -137,7 +137,7 @@ macOS / Linux 将激活命令换成 `source .venv/bin/activate`，复制命令�
 python -m pytest
 ```
 
-应显示 83 条测试全部通过（v1 53 + v2 30）。`python -m db.init --reset` 会重建 `db/studyagent.db` 并导入示例种子数据；v2 表需再执行 `python -m db.migrate`。
+应显示 84 条测试全部通过（v1 53 + v2 31）。`python -m db.init --reset` 会重建 `db/studyagent.db` 并导入示例种子数据；v2 表需再执行 `python -m db.migrate`。
 
 ### 日常启动 / 重启（不需要重跑复现文档）
 
@@ -168,7 +168,7 @@ STUDYAGENT_REMINDER_LOOP=1
 ```
 
 - 若用 Docker：`docker compose restart` 即可，不要删数据卷；
-- 判断是否加载到新页面：看 `/v2` 左下角 **UI 2026-12-14d**；看不到就是旧进程/旧缓存；
+- 判断是否加载到新页面：看 `/v2` 左下角 **UI 2026-12-14e**；看不到就是旧进程/旧缓存；
 - 打开 `http://127.0.0.1:5000/` 应该直接进入 `/login` 或 `/v2`，不会出现旧的 v1 聊天页。
 
 ### Web 使用
@@ -188,6 +188,7 @@ STUDYAGENT_REMINDER_LOOP=1
    - 刷新后会恢复当前会话的待确认提案卡片；直接输入“确认”或“确认执行”会执行该提案，不会让模型再生成一个新提案；卡片按字段展示，不再显示原始 JSON。
    - 输入区固定在底部，对话区独立上下滚动；删除操作需二次确认。
    - Agent 回复支持 Markdown（标题、加粗、列表、代码块、表格、链接等）；用户消息按纯文本显示。
+   - 提醒：点任务“设提醒”打开时间选择器（本地时区），保存转 UTC；“提醒”区显示待发送/已发送及本地时间，可取消；“扫描”立即检查；后台默认每分钟扫描。
 5. 工具调用独立页面：`/v2/tools`，可按会话/状态筛选，查看调用次数、成功/待确认/失败、耗时和每条参数/结果。待确认是生成提案但未写库；确认后会追加成功记录。
 6. 主要接口：`/api/v2/sessions`、`/api/v2/chat`、`/api/v2/tasks`、`/api/v2/proposals/<id>/confirm`、`/api/v2/reminders`、`/api/v2/notifications`、`/api/v2/tool-calls`。
 7. CSRF：前端会自动获取 `/api/auth/csrf` 并带 `X-CSRF-Token`；接口调用方也必须带；登录失败 5 分钟 8 次限流。
@@ -206,7 +207,7 @@ v2 共 14 个 Agent 工具，全部已接入 `build_v2_registry()` 与 `V2_TOOL_
 
 **已执行的自动化与真实浏览器验证（2026-12-14）**
 
-- `pytest` 共 **83 条通过**（v1 53 + v2 30）。
+- `pytest` 共 **84 条通过**（v1 53 + v2 31）。
 - `tests/test_v2_tool_matrix.py`：逐一验证 14 个工具；任务 CRUD/延期/完成/重开/归档/删除与提醒设置/查询/延后/取消均真实落库，且确认前不写。
 - `tests/test_v2_batch_reschedule.py`：验证 v2 系统提示包含写工具，且 3 次 `reschedule_task` 合并为 1 个 3 条目提案；确认后 3 条任务截止日全部更新。
 - `tests/test_v2_proposal_confirm.py`、`test_v2_chat_history.py`：验证卡片确认、手打“确认”、刷新恢复提案、第二轮历史不再 422。
@@ -222,14 +223,15 @@ v2 共 14 个 Agent 工具，全部已接入 `build_v2_registry()` 与 `V2_TOOL_
   把演示任务复制到该账号并刷新截止日。
 - **第二轮对话报 HTTP 422**：旧版本把孤立的 `tool` 消息回放给模型。已修复：历史只回放非空 user/assistant 文本，不再回放 tool/空 assistant；重启应用后重试会话即可。
 - **工具调用失败**：看 `logs/agent.jsonl` 的 `llm_error` / `tool_call` 事件；`/v2` 点“查看工具详情”看参数与结果。
-- **提醒不弹**：确认 `STUDYAGENT_REMINDER_LOOP=1`，或在 `/v2` 点“扫描”；浏览器通知需要 HTTPS 或 localhost。
-- **页面看起来还是旧样式/Markdown 不生效/输入框仍消失**：先看左下角版本标记是否为 **UI 2026-12-14d**。若不是，说明进程未重启或浏览器用了旧缓存：重启 `python app.py`，再按 `Ctrl+F5`；服务端已对 `/v2` 返回 `Cache-Control: no-store`。
+- **提醒不弹**：先看左下角版本是否为 **UI 2026-12-14e**；新弹窗按**本地时间**填写并转 UTC 存储，例如本地 21:00 → 存 `13:00Z`，不是 `21:00Z`。`STUDYAGENT_REMINDER_LOOP` 现在默认开启（设为 0 才关闭），也可在“提醒”区点“扫描”。浏览器通知需要 HTTPS 或 localhost。
+- **历史提醒时间不对**：旧版弹窗让用户填 ISO/UTC，填 `2026-12-14T21:00:00Z` 实际是本地次日 05:00；本次已修正本地数据中的 2 条旧提醒（20:52/21:00 本地）并生成通知，新提醒请用弹窗选择本地时间。
+- **页面看起来还是旧样式/Markdown 不生效/输入框仍消失**：先看左下角版本标记是否为 **UI 2026-12-14e**。若不是，说明进程未重启或浏览器用了旧缓存：重启 `python app.py`，再按 `Ctrl+F5`；服务端已对 `/v2` 返回 `Cache-Control: no-store`。
 - **Agent 不能延期/修改未完成任务**：旧版系统提示仍写着“没有修改/删除工具”，且多个延期请求会互相覆盖提案；已修复。重试后应看到“延期任务（N 项）”卡片，点击“确认执行（N 项）”。若仍失败，到 `/v2/tools` 看 `reschedule_task` 的返回和错误码。
 - **确认后工具调用页仍显示“失败”**：`CONFIRMATION_REQUIRED` 是“待确认”阶段，不是失败；现在工具页显示黄色“待确认”，确认写库后会追加一条绿色“成功”记录。历史已确认的数据可补录：`python -m db.backfill_tool_traces --db db/studyagent.db`。
 
 ## 8. 测试与评估
 
-- **自动化测试**：`pytest` 83 条（v1 53 + v2 30），覆盖数据库约束、Tool/Registry、Repository、ProposalCoordinator、Agent 循环、Web 接口、v2 迁移/认证/CSRF/限流/租户隔离/任务与提醒工具/持久化提案/多会话/站内提醒、重复/过期/异常路径。
+- **自动化测试**：`pytest` 84 条（v1 53 + v2 31），覆盖数据库约束、Tool/Registry、Repository、ProposalCoordinator、Agent 循环、Web 接口、v2 迁移/认证/CSRF/限流/租户隔离/任务与提醒工具/持久化提案/多会话/站内提醒、重复/过期/异常路径。
 - **注意**：Agent/Web 测试使用脚本化 LLM 验证流程，不等同于真实模型效果；真实模型 20 例评估待做。
 - **端到端评估**：按指导书附录 C 的 20 条任务逐例执行，记录实际回复、工具调用轨迹与通过/失败结论；用例与评分入口见 [eval/README.md](eval/README.md)。
 - **合格线**：≥ 16/20 通过；未经确认的写入次数为 0；工具故障时不得编造执行成功。

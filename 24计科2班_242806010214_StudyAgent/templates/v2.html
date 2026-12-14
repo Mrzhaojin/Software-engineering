@@ -46,7 +46,7 @@
 <body>
 <div class="app">
   <aside>
-    <div class="brand">StudyAgent <small>v2 学习工作台 · UI 2026-12-14d</small></div>
+    <div class="brand">StudyAgent <small>v2 学习工作台 · UI 2026-12-14e</small></div>
     <button class="btn primary new-session" id="new-session">＋ 新建会话</button>
     <div class="sessions" id="sessions"></div>
     <div class="side-foot"><span>{{ current_user }}</span><button class="btn" id="logout">退出</button></div>
@@ -58,12 +58,26 @@
   </main>
   <aside class="right">
     <section><h3>待办 <button class="btn" id="refresh-tasks" style="float:right;padding:3px 7px">刷新</button></h3><div id="tasks"></div></section>
+    <section><h3>提醒 <button class="btn" id="scan-reminders" style="float:right;padding:3px 7px">扫描</button><button class="btn" id="refresh-reminders" style="float:right;padding:3px 7px;margin-right:4px">刷新</button></h3><div id="reminders"></div></section>
     <section><h3>通知 <button class="btn" id="scan-notes" style="float:right;padding:3px 7px">扫描</button><button class="btn" id="refresh-notes" style="float:right;padding:3px 7px;margin-right:4px">刷新</button></h3><button class="btn" id="enable-browser" style="margin-bottom:8px;padding:4px 8px;font-size:11px">开启浏览器通知</button><div id="notifications"></div></section>
   </aside>
 </div>
 <div id="trace-panel" style="display:none;position:fixed;right:18px;bottom:18px;width:min(560px,calc(100vw - 36px));max-height:70vh;overflow:auto;background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:14px;box-shadow:0 18px 50px rgba(15,23,42,.18);z-index:30">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:13px">工具调用详情</b><button class="btn" id="trace-close" style="padding:3px 8px">关闭</button></div>
   <pre id="trace-body" style="font-size:11px;white-space:pre-wrap;word-break:break-word;margin:0;color:#334155"></pre>
+</div>
+<div id="reminder-modal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.38);z-index:40;align-items:center;justify-content:center">
+  <div style="width:min(430px,calc(100vw - 32px));background:#fff;border-radius:14px;padding:18px;box-shadow:0 20px 60px rgba(15,23,42,.28)">
+    <h3 style="margin:0 0 8px;font-size:16px">设置提醒</h3>
+    <p id="reminder-task-label" style="margin:0 0 12px;color:#667085;font-size:12px;line-height:1.5"></p>
+    <label for="reminder-time" style="display:block;font-size:12px;font-weight:700;margin-bottom:6px">提醒时间（按你电脑本地时区填写）</label>
+    <input id="reminder-time" type="datetime-local" style="width:100%;padding:10px;border:1px solid #dbe4f0;border-radius:9px;font:inherit">
+    <p style="margin:8px 0 0;color:#667085;font-size:11px;line-height:1.5">保存时会转成 UTC 存入数据库；到点由后台每分钟扫描生成站内通知，也可点“扫描”立即检查。</p>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
+      <button class="btn" id="reminder-cancel" type="button">取消</button>
+      <button class="btn primary" id="reminder-save" type="button">保存提醒</button>
+    </div>
+  </div>
 </div>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -251,11 +265,50 @@ async function showProposal(p) {
 async function loadTasks() {
   try { const data = await api('/api/v2/tasks'); $('tasks').innerHTML = data.items.length ? data.items.map(t => `<div class="item"><b>${esc(t.title)}</b><div class="muted">${esc(t.course)} · 截止 ${esc(t.due_at)} · ${esc(t.status)}</div><button class="btn remind" data-id="${t.task_id}" style="margin-top:5px;padding:3px 7px">设提醒</button></div>`).join('') : '<div class="empty">暂无待办</div>'; document.querySelectorAll('.remind').forEach(el => el.onclick = () => setReminder(el.dataset.id)); } catch(e) { $('tasks').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; }
 }
+let reminderTaskId = null;
+function localInputValue(d) { const pad = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; }
 async function setReminder(taskId) {
-  const remindAt = prompt('提醒时间（ISO，如 2026-12-20T09:00:00Z）');
-  if (!remindAt) return;
-  try { await api('/api/v2/reminders', {method:'POST', body: JSON.stringify({task_id: Number(taskId), remind_at: remindAt})}); setStatus('提醒已设置'); } catch(e) { setStatus(e.message, true); }
+  try {
+    const data = await api('/api/v2/tasks/' + taskId);
+    const task = data.task; reminderTaskId = taskId;
+    $('reminder-task-label').textContent = `任务 #${task.task_id}：${task.title}（截止 ${task.due_at}）`;
+    let when = new Date(Date.now() + 10 * 60000);
+    if (task.due_at) {
+      const [y, m, d] = task.due_at.split('-').map(Number);
+      const candidate = new Date(y, m - 1, d, 20, 0, 0, 0);
+      if (candidate > new Date()) when = candidate;
+    }
+    $('reminder-time').value = localInputValue(when);
+    $('reminder-modal').style.display = 'flex';
+  } catch (e) { setStatus(e.message, true); }
 }
+async function loadReminders() {
+  try {
+    const data = await api('/api/v2/reminders');
+    const labels = {pending:'待发送', snoozed:'稍后提醒', sent:'已发送', cancelled:'已取消'};
+    const active = data.items.filter(r => r.status === 'pending' || r.status === 'snoozed');
+    const items = active.length ? active : data.items.slice(0, 5);
+    $('reminders').innerHTML = items.length ? items.map(r => `<div class="item"><b>${esc(r.task_title || ('任务 #' + r.task_id))}</b><div class="muted">本地时间 ${esc(fmtTime(r.remind_at))} · ${esc(labels[r.status] || r.status)}</div>${(r.status === 'pending' || r.status === 'snoozed') ? `<button class="btn cancel-rem" data-id="${r.reminder_id}" style="margin-top:5px;padding:3px 7px">取消</button>` : ''}</div>`).join('') : '<div class="empty">暂无提醒</div>';
+    document.querySelectorAll('.cancel-rem').forEach(el => el.onclick = async () => { try { await api('/api/v2/reminders/' + el.dataset.id + '/cancel', {method:'POST'}); await loadReminders(); setStatus('提醒已取消'); } catch (e) { setStatus(e.message, true); } });
+  } catch (e) { $('reminders').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; }
+}
+async function scanReminders() {
+  try { await api('/api/v2/reminders/scan', {method:'POST'}); await Promise.all([loadNotes(), loadReminders()]); setStatus('已扫描提醒'); } catch (e) { setStatus(e.message, true); }
+}
+$('reminder-cancel').onclick = () => { $('reminder-modal').style.display = 'none'; reminderTaskId = null; };
+$('reminder-save').onclick = async () => {
+  const value = $('reminder-time').value;
+  if (!value) { setStatus('请选择提醒时间', true); return; }
+  const localDate = new Date(value);
+  if (isNaN(localDate)) { setStatus('提醒时间格式不正确', true); return; }
+  const utc = localDate.toISOString().replace(/\.\d{3}Z$/, 'Z');
+  try {
+    await api('/api/v2/reminders', {method:'POST', body: JSON.stringify({task_id: Number(reminderTaskId), remind_at: utc})});
+    $('reminder-modal').style.display = 'none'; reminderTaskId = null;
+    setStatus('提醒已设置：本地 ' + fmtTime(utc));
+    if (localDate <= new Date()) await scanReminders(); else await loadReminders();
+  } catch (e) { setStatus(e.message, true); }
+};
 function addTraceButton() {
   const btn = document.createElement('button'); btn.className = 'btn'; btn.textContent = '查看工具详情'; btn.style.cssText = 'align-self:flex-start;padding:4px 8px;font-size:11px';
   btn.onclick = showTraces; $('messages').appendChild(btn);
@@ -278,13 +331,13 @@ async function loadNotes() {
 $('new-session').onclick = () => newSession().catch(e => setStatus(e.message, true));
 $('send').onclick = send;
 $('input').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
-$('refresh-tasks').onclick = loadTasks; $('refresh-notes').onclick = loadNotes;
-$('scan-notes').onclick = async () => { try { await api('/api/v2/reminders/scan', {method:'POST'}); await loadNotes(); setStatus('已扫描提醒'); } catch(e) { setStatus(e.message, true); } };
+$('refresh-tasks').onclick = loadTasks; $('refresh-notes').onclick = loadNotes; $('refresh-reminders').onclick = loadReminders;
+$('scan-notes').onclick = scanReminders; $('scan-reminders').onclick = scanReminders;
 $('enable-browser').onclick = async () => { if (!('Notification' in window)) { setStatus('浏览器不支持通知', true); return; } const p = await Notification.requestPermission(); setStatus(p === 'granted' ? '浏览器通知已开启' : '未授权浏览器通知', p !== 'granted'); };
 $('trace-close').onclick = () => { $('trace-panel').style.display = 'none'; };
 $('logout').onclick = async () => { await ensureCsrf(); await fetch('/api/auth/logout', {method:'POST', headers:{'X-CSRF-Token':csrfToken}}); location.href = '/login'; };
-ensureCsrf().then(initWorkbench).then(() => { loadTasks(); loadNotes(); }).catch(e => setStatus(e.message, true));
-setInterval(loadNotes, 30000);
+ensureCsrf().then(initWorkbench).then(() => { loadTasks(); loadReminders(); loadNotes(); }).catch(e => setStatus(e.message, true));
+setInterval(() => { loadNotes(); loadReminders(); }, 30000);
 </script>
 </body>
 </html>

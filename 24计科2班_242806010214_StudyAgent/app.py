@@ -121,7 +121,7 @@ def create_app(
     )
     register_auth(app)
     app.register_blueprint(v2_bp)
-    if os.getenv("STUDYAGENT_REMINDER_LOOP", "0").strip().lower() in {"1", "true", "yes", "on"}:
+    if os.getenv("STUDYAGENT_REMINDER_LOOP", "1").strip().lower() in {"1", "true", "yes", "on"}:
         try:
             interval = float(os.getenv("STUDYAGENT_REMINDER_INTERVAL", "60"))
         except ValueError:

@@ -14,6 +14,7 @@ if str(ROOT) not in sys.path:
 
 # v1 回归测试显式关闭认证；v2 测试用 monkeypatch 设为 1。
 os.environ.setdefault("STUDYAGENT_AUTH_ENABLED", "0")
+os.environ.setdefault("STUDYAGENT_REMINDER_LOOP", "0")
 
 from db.connection import connect  # noqa: E402
 from db.init import init_db  # noqa: E402

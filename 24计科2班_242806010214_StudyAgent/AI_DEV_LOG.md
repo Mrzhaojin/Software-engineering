@@ -10,7 +10,7 @@
 - 人负责：确定实验范围与验收口径、审查模型一致性、执行真实模型验收、决定是否接受 AI 产出。
 - 每次交付以“可运行代码 + 自动化测试 + 可复查证据”为准，不以 AI 的口头说明为准。
 
-## 2. 关键协作事件（17 条）
+## 2. 关键协作事件（18 条）
 
 | 编号 | 日期/阶段 | 关键指令 | AI 产出 | 问题与人工判断 | 验证与提交 |
 | --- | --- | --- | --- | --- | --- |
@@ -29,7 +29,8 @@
 | E14 | 2026-12-14 / 真实使用缺陷 | “待办全部消失、无法调用工具；输入框不见；Markdown 没效果；验收后更新 README” | 修复 v2 聊天历史回放（去掉孤立 tool/空 assistant，解决 HTTP 422）；CSRF 会话保留；新账号补种待办；构建 `v2.html` 固定视口布局与安全 Markdown；工具轨迹独立页 | 人工通过截图指出“刷新自动新建会话”“卡片像代码”“输入区消失”；AI 逐项复现；Chrome 无头实测确认 composer 固定、Markdown 生效、刷新恢复会话 | `test_v2_chat_history`、`test_v2_auth_web`、`test_v2_proposal_confirm`；`pytest` 79→83；Playwright 截图 |
 | E15 | 2026-12-14 / 真实模型延期失败 | “让 Agent 把未完成任务延期竟然做不到；先自行运行检查 UI 和工具” | 新增 `V2_SYSTEM_PROMPT`（原 v1 提示写“没有修改/删除工具”）；`get_assignments` 纳入 v2；同会话同操作提案合并为多条目；确认接口批量执行全部条目；`.proposal` 加 `flex-shrink:0` | 根因双重：提示与工具矛盾；一轮内 4 次 reschedule 后 3 个提案被 superseded。人工日志与 DB 证实只有最后一条可确认；修复后用 3 项延期场景验证 | 新增 `test_v2_batch_reschedule`、`test_v2_tool_matrix`（14 工具）；Chrome E2E：3 条截止日更新为 12-22/23/24；`docs/evidence/v2/` |
 | E16 | 2026-12-14 / 工具记录语义 | “点击确认后工具调用却显示失败，但任务已修改成功” | `/api/v2/tool-calls` 把 `CONFIRMATION_REQUIRED` 派生为 `pending`；确认执行时写入成功 `tool_calls`；新增历史补录脚本；工具页增加待确认统计/筛选 | 人工指出语义矛盾；DB 证实任务已更新、提案 consumed、旧 trace 只有 CONFIRMATION_REQUIRED；确认“待确认≠失败”并保留证据 | `test_v2_batch_reschedule` 断言 3 pending+3 ok；`test_v2_proposal_confirm` 断言 1 pending+1 ok；本地补录 1 条 |
-| E17 | 2026-12-14 / 入口与端口 | “localhost:5000 为什么能访问？只想要新的；更新 AI_DEV_LOG 并同步 GitHub” | `STUDYAGENT_AUTH_ENABLED` 默认 1；`/` 302 → `/v2`；`.env.example` 补认证项；README 区分首次搭建/日常重启与 5000/5003；UI 版本 `2026-12-14d` | 人工要求只保留新工作台；明确本地 5000 来自 `.env` 的 HOST/PORT，线上 5003 是安全组映射；不重跑 `db.init --reset` 的日常重启流程写入 README | `pytest` 83 passed；根路径重定向测试；README/docs 更新；git 提交与推送 |
+| E17 | 2026-12-14 / 入口与端口 | “localhost:5000 为什么能访问？只想要新的；更新 AI_DEV_LOG 并同步 GitHub” | `STUDYAGENT_AUTH_ENABLED` 默认 1；`/` 302 → `/v2`；`.env.example` 补认证项；README 区分首次搭建/日常重启与 5000/5003；UI 版本 `2026-12-14d` | 人工要求只保留新工作台；明确本地 5000 来自 `.env` 的 HOST/PORT，线上 5003 是安全组映射；不重跑 `db.init --reset` 的日常重启流程写入 README | `pytest` 83 passed；根路径重定向测试；README/docs 更新；git 提交 `06dada0` 并推送 |
+| E18 | 2026-12-14 / 提醒不生效 | “我在弹窗写 2026-12-14T21:00:00Z，设置提醒后为什么没用” | 弹窗改为本地时间 `datetime-local`，保存转 UTC；`STUDYAGENT_REMINDER_LOOP` 默认 1；右侧新增提醒列表/取消/扫描联动；修正历史两条旧提醒并生成通知 | 根因：`21:00Z` 是北京时间次日 05:00，且旧默认不启动后台扫描；人工输入的时间被当 UTC，导致 21 点无提醒。确认后按本地时区修复并补时区测试 | `test_v2_reminder_timezone`；Node 本地→UTC 验证；本地旧提醒修正为 12:52Z/13:00Z 并扫描；`pytest` 84 passed |
 
 ## 3. 关键设计决策（人工确认）
 
@@ -49,12 +50,13 @@
 | 验证 | 方式 | 结果 |
 | --- | --- | --- |
 | 自动化回归（v1 基线） | `python -m pytest -q` | 53 passed（历史基线） |
-| 自动化回归（v2 当前） | `python -m pytest -q` | 83 passed（v1 53 + v2 30） |
+| 自动化回归（v2 当前） | `python -m pytest -q` | 84 passed（v1 53 + v2 31） |
 | 20 例验收 | 用户按 `docs/06` 执行，截图存 `docs/evidence/` | 20/20 标记“是”；P01 已修复并复验 |
 | 模型/图一致性 | 用户审阅用例图、类图、顺序图、活动/状态、ERD、架构图 | 用户确认后进入下一阶段 |
 | 前端 P01 | 人工浏览器检查 + JS 语法检查 | Markdown 已渲染；本机 headless 无法启动，视觉复验由用户完成 |
 | v2 工具矩阵 | `tests/test_v2_tool_matrix.py` | 14 个工具逐一验证；写工具确认前不写、确认后落库 |
 | v2 浏览器实测 | Playwright + Chrome 1440×900，脚本化 LLM | 长对话 composer 固定、Markdown 生效、3 项延期合并提案并确认更新；证据 `docs/evidence/v2/` |
+| v2 提醒时区 | Node + pytest | 本地 21:00 → UTC 13:00；旧提醒修正后扫描生成 2 条通知 |
 | 提交可追溯 | 每个阶段 commit；最终 `main` | `c45ea00` → `c5cd128` 等 |
 
 ## 5. AI 使用边界与反思
