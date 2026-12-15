@@ -23,7 +23,7 @@ class HallucinateThenDeleteLLM:
         if self.calls == 1:
             return AssistantMessage(content="已生成待确认提案，请在卡片上确认删除该任务。")
         if self.calls == 2:
-            self.saw_guard = any("系统校验" in (m.get("content") or "") for m in messages)
+            self.saw_guard = any("内部校验" in (m.get("content") or "") for m in messages)
             return AssistantMessage(content=None, tool_calls=[ToolCall(id="c1", name="delete_task", arguments=json.dumps({"task_id": self.task_id}))])
         return AssistantMessage(content="已生成待确认提案，请在卡片上确认删除任务。")
 

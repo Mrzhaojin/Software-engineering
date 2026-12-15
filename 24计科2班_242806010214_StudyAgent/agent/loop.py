@@ -119,12 +119,18 @@ class AgentLoop:
             messages.append({"role": "system", "content": self._event_prompt(event, event_view)})
 
         user_text = user_message.strip() or "（用户操作）"
+        wants_reminder_state = bool(
+            "提醒" in user_text
+            and any(word in user_text for word in ("取消", "删掉", "有哪些", "查看", "状态", "稍后", "延后", "列表", "情况"))
+        )
         messages.append({"role": "user", "content": user_text})
         self.sessions.append(session_id, {"role": "user", "content": user_text})
 
         proposal_id: str | None = None
         v2_proposal_view: dict[str, Any] | None = None
         proposal_claim_retries = 0
+        reminder_lookup_retries = 0
+        turn_tool_names: set[str] = set()
         allow_new_proposal = event is None
         traces: list[ToolCallTrace] = []
         reply: str | None = None
@@ -197,8 +203,14 @@ class AgentLoop:
                 and not assistant.tool_calls
                 and bool(_V2_PROPOSAL_CLAIM_RE.search((assistant.content or "").strip()))
             )
-            # 不把“口头声称有提案但没有工具调用”的假回复写进会话历史。
-            if not claim_without_proposal:
+            reminder_state_unchecked = (
+                not self.enable_v1_proposal_bridge
+                and wants_reminder_state
+                and not assistant.tool_calls
+                and not ({"list_reminders", "cancel_reminder", "snooze_reminder"} & turn_tool_names)
+            )
+            # 不把“口头声称有提案/凭历史回答提醒状态”的假回复写进会话历史。
+            if not (claim_without_proposal or reminder_state_unchecked):
                 self.sessions.append(session_id, assistant_message)
 
             if not assistant.tool_calls:
@@ -215,9 +227,31 @@ class AgentLoop:
                         {
                             "role": "system",
                             "content": (
-                                "系统校验：你上一条回复声称已生成待确认提案，但本轮没有调用任何写工具，也没有返回提案。"
-                                "不要口头声称已生成；必须调用对应写工具（如 delete_task、create_task、update_task、"
-                                "reschedule_task 等）生成提案，或如实说明无法执行。禁止编造提案 ID。"
+                                "内部校验（用户不可见）：你上一条候选回复没有调用写工具，已被丢弃；用户没有看到它，"
+                                "也没有任何提案 ID。不要向用户道歉，不要提及上一条回复、未调用工具或无效提案 ID。"
+                                "请立即调用对应写工具（如 set_reminder、delete_task、create_task、update_task、"
+                                "reschedule_task 等）生成提案，然后简洁回复：已生成待确认提案，请在卡片确认。"
+                            ),
+                        }
+                    )
+                    reply = None
+                    continue
+                if reminder_state_unchecked and reminder_lookup_retries < 1:
+                    reminder_lookup_retries += 1
+                    self._log(
+                        "reminder_lookup_retry",
+                        session_id=session_id,
+                        step=step,
+                        message="reminder state/cancel request answered without list_reminders; retrying once",
+                    )
+                    messages.append(
+                        {
+                            "role": "system",
+                            "content": (
+                                "内部校验（用户不可见）：用户请求涉及提醒状态或取消，但本轮尚未调用 list_reminders；"
+                                "上一条候选回复已被丢弃，用户未看到。不要凭历史回答，不要道歉，不要提及内部校验。"
+                                "请先调用 list_reminders 获取最新提醒；若存在 pending/snoozed 的提醒，再调用 "
+                                "cancel_reminder（或 snooze_reminder）生成待确认提案；没有则如实说明。"
                             ),
                         }
                     )
@@ -230,9 +264,17 @@ class AgentLoop:
                     )
                     error = "PROPOSAL_NOT_CREATED"
                     self.sessions.append(session_id, {"role": "assistant", "content": reply})
+                elif reminder_state_unchecked:
+                    reply = (
+                        "系统校验：本轮没有查询或取消任何提醒，未执行变更。"
+                        "请重新发送指令，或直接到右侧“提醒”列表点“取消”。"
+                    )
+                    error = "REMINDER_LOOKUP_REQUIRED"
+                    self.sessions.append(session_id, {"role": "assistant", "content": reply})
                 break
 
             for call in assistant.tool_calls:
+                turn_tool_names.add(call.name)
                 arguments, parse_error = self._parse_arguments(call)
                 tool_started = time.perf_counter()
                 if parse_error:
@@ -326,6 +368,23 @@ class AgentLoop:
                 "请重新发送指令，或到“工具调用记录”查看工具错误。"
             )
             error = error or "PROPOSAL_NOT_CREATED"
+
+        # 内部重试的道歉/校验措辞不应泄露给用户（用户从未看到被丢弃的候选回复）。
+        if (
+            not self.enable_v1_proposal_bridge
+            and proposal_claim_retries > 0
+            and v2_proposal_view is not None
+            and reply
+        ):
+            cleaned = [
+                part
+                for part in reply.split("\n\n")
+                if not any(
+                    token in part
+                    for token in ("上一条回复有误", "并未真正调用写工具", "之前提到的提案", "内部校验", "上一条候选回复")
+                )
+            ]
+            reply = "\n\n".join(cleaned).strip() or reply
 
         proposal_view = self._proposal_view(proposal_id, event) or v2_proposal_view
         self._log(

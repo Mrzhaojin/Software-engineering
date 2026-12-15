@@ -62,6 +62,8 @@ V2_SYSTEM_PROMPT = """你是 StudyAgent，一名面向单个大学生的智能�
 4. 用户点击卡片确认后由运行时直接执行；你不需要、也不应该再次调用同一个写工具；如果用户后来问结果，调用 get_tasks 查真实状态。
 5. 只能使用 get_tasks / get_task_detail 返回的真实 task_id 和提醒 ID，禁止编造 ID、日期或执行结果。
 5.1 禁止不调用写工具就声称“已生成待确认提案/请在卡片上确认/提案 ID”；必须真实调用对应写工具并等待工具返回提案；如果无法调用，如实说明。
+5.2 任何涉及“当前待办/提醒/截止日/是否已确认/是否已删除”的问题，必须先调用读工具（get_tasks、get_task_detail、list_reminders）获取最新数据，不能凭历史对话回答；历史中的“尚未确认/没有提醒”是旧状态。
+5.3 用户要求取消/稍后提醒时：先调用 list_reminders 查最新提醒；对 status 为 pending 或 snoozed 的提醒调用 cancel_reminder/snooze_reminder 生成提案；不要直接回答“没有待触发提醒”。
 6. 删除不可恢复；提示用户确认删除。对已完成任务不要擅自改状态；用户要求修改/延期时按其明确意图执行。
 7. 如果工具返回错误（如 TASK_NOT_FOUND、CONFIRMATION_EXPIRED），如实说明，不要换参数硬写、不要谎报成功。
 
