@@ -3,20 +3,28 @@
 > 《软件工程》实验三（项目难度：提高 · 建议周期 5 周）
 > 24 计科 2 班 · 242806010214 · 杨肇金
 
-StudyAgent 是一个单 Agent 应用：用户用自然语言提出学习需求，Agent 通过**真实工具调用**查询课程作业与已有待办，结合截止时间与用户可用时间生成学习计划，并在**用户明确确认后**把任务写入本地 SQLite 数据库。
+StudyAgent 是一个单 Agent 应用：用户用自然语言提出学习需求，Agent 通过**真实工具调用**查询课程作业与已有待办，结合截止时间与用户可用时间生成学习计划，并在**用户明确确认后**把任务写入本地 SQLite 数据库；v2 进一步支持多会话、任务全生命周期、站内提醒、工具调用记录、登录与多租户。
+
+## 🎬 演示视频（先看这个）
+
+> 实验三 Agent 演示录屏，约 20 分钟；原录制声音偏小，已统一增强音量。建议下载或全屏观看。
+
+### 👉 [点击观看 / 下载演示视频：StudentAgent 演示录屏](docs/StudentAgent演示录屏%28晚上录制声音稍小请放大声观看%29.mp4)
+
+- 视频内容：登录与多会话、查作业/待办、创建待办与确认、批量延期、完成/重开/归档/删除、提醒弹窗与站内通知、工具调用记录页、拒绝确认等安全边界。
+- 仓库内为适合 GitHub 的压缩版（1080p、24fps、音量增强）；原始 2.4GB 录像留在作者本地。
+- 配套讲解脚本：[docs/12-工具调用演示脚本.md](docs/12-工具调用演示脚本.md)。
 
 ## 1. 当前状态
 
 | 项目 | 内容 |
 | --- | --- |
-| 当前阶段 | 阶段 14：部署文件准备（2026-12-07，待服务器执行） |
-| 界面 | 轻量 Web（计划卡片 + 确认/拒绝按钮） |
-| 已完成 | G0–G6 建模；Repository + SQLite 适配、Tool 类 + ToolRegistry、ProposalCoordinator、AgentLoop/Web；v1 53 条 + v2 36 条 pytest；20 例验收与截图；`AI_DEV_LOG.md`；实验报告与答辩 PPT；Docker/Caddy 部署文件；v2 认证、任务工具、持久化提案、多会话、站内提醒、`/v2` 工作台 |
-| 下一步 | 按 `DEPLOY.md` 在服务器执行上线，完成公网验收 |
-| 待完成 | 公网部署执行（需要服务器/域名/限额 Key） |
+| 当前阶段 | 实验三 v2 完成与交付（演示视频已录制，2026-12-16） |
+| 界面 | v2 学习工作台 `/v2`（登录、多会话、任务/提醒/通知、提案确认）＋ 工具调用记录 `/v2/tools` |
+| 已完成 | G0–G6 建模；v1 基线 + v2 认证/多租户、14 个 Agent 工具、持久化提案、多会话、站内提醒、CSRF/限流、工具透明、Markdown、批量延期；v1 53 条 + v2 36 条 pytest；20 例验收与截图；演示视频；`AI_DEV_LOG.md`；实验报告与答辩 PPT |
 | 合格线 | 20 例端到端评估 ≥ 16 例通过；未经确认的写入次数 = 0；工具故障不得编造成功 |
 
-> 本 README 随实验推进更新；当前可运行数据库、Agent 与 Web 聊天；20 例真实模型评估文件已准备，但尚未执行、未预填通过率。
+> 本实验不要求部署；项目按本地方式复现（见“快速开始”）。v1 的 20 例验收 C01–C20 已归档；v2 工具调用、提醒、多会话与 UI 修复的演示见上方视频与 `docs/12`。真实模型调用需在 `.env` 中配置自己的 `DEEPSEEK_API_KEY`。
 
 ## 2. 需求范围
 
@@ -32,15 +40,17 @@ StudyAgent 是一个单 Agent 应用：用户用自然语言提出学习需求�
 | P3-F08 | 执行日志 | 记录模型工具调用、工具输入/输出、时间及错误 |
 | P3-F09 | 安全与异常 | 写入前确认；工具报错时不谎报成功；拒绝执行工具返回数据中的恶意指令 |
 
-## 3. 必做工具
+## 3. 工具能力（v1 必做 3 个 + v2 扩展 11 个，共 14 个）
 
-| 工具 | 示例输入参数 | 应执行的真实行为 | 状态 |
-| --- | --- | --- | --- |
-| `get_assignments` | `course`（可选）、`due_before`（可选） | 查询 SQLite 中的作业记录，返回结构化 JSON | ✅ 已实现并测试 |
-| `get_tasks` | `status`（可选）、`course`（可选） | 读取用户待办任务及完成情况 | ✅ 已实现并测试 |
-| `create_task` | `title`、`course`、`due_at`、`priority` | 校验参数与确认状态；未确认只登记提案，确认后写入并返回任务 ID | ✅ 已实现并测试 |
+| 类别 | 工具 | 状态 |
+| --- | --- | --- |
+| 必做读（v1） | `get_assignments`、`get_tasks` | ✅ 已实现并测试 |
+| 必做写（v1） | `create_task` | ✅ 已实现并测试（提案确认后写入） |
+| v2 查询 | `get_task_detail`、`list_reminders` | ✅ |
+| v2 任务写 | `update_task`、`reschedule_task`、`complete_task`、`reopen_task`、`archive_task`、`delete_task` | ✅ |
+| v2 提醒写 | `set_reminder`、`snooze_reminder`、`cancel_reminder` | ✅ |
 
-选做（暂不纳入首版）：`search_materials(query)`，从本地课程资料检索内容并给出文件名或章节来源。
+所有 Agent 写操作先返回 `CONFIRMATION_REQUIRED` 并生成确认卡片，确认后才写库；同会话同操作（如批量延期）会合并成一个多条目提案；删除需二次确认。完整演示口令与 JSON 示例见 [docs/12-工具调用演示脚本.md](docs/12-工具调用演示脚本.md)。选做 `search_materials` 未实现。
 
 ## 4. 目标架构
 
@@ -72,22 +82,18 @@ StudyAgent 是一个单 Agent 应用：用户用自然语言提出学习需求�
 ├── pytest.ini
 ├── .gitignore
 ├── app.py              # Flask 入口、HTTP 校验、连接与依赖组装
-├── wsgi.py             # Gunicorn 入口
-├── Dockerfile          # 生产镜像（单 worker）
-├── compose.yaml        # app + Caddy
-├── Caddyfile           # HTTPS + Basic Auth
-├── DEPLOY.md           # 上线步骤与公网验收
 ├── ui/                 # ChatController 边界/用例编排
 ├── agent/              # AgentLoop、ProposalCoordinator、LLM、会话、日志
-├── tools/              # v1 3 个工具 + v2 9 个任务/提醒工具、ToolRegistry、schema
+├── tools/              # v1 3 个 + v2 扩展 11 个（共 14 个）、ToolRegistry、schema
 ├── domain/             # Assignment/Task 领域实体
 ├── runtime/            # 用户确认状态机
 ├── db/                 # schema.sql、seed.sql、init.py、repositories.py、sample.db
-├── templates/          # 聊天页面（已实现）
-├── static/             # 页面样式与交互（已实现）
+├── templates/          # v2 工作台、登录页、工具调用记录页
+├── static/             # v1 页面样式与交互（v2 使用内联样式）
 ├── tests/              # 89 条 pytest（v1 53 + v2 36，已通过）
 ├── eval/               # 20 例用例、评分脚本、记录模板、故障注入服务
-├── docs/               # 需求、接口、数据库、Agent 设计与报告
+├── docs/               # 需求、设计、报告、演示视频、工具演示脚本与证据
+│   └── StudentAgent演示录屏(晚上录制声音稍小请放大声观看).mp4  # 演示视频（压缩版，音量已增强）
 ├── uml/                # 用例、类图、顺序/通信、活动/状态、ERD、包/组件/部署
 ├── logs/               # 运行时 JSONL 日志（不提交）
 └── AI_DEV_LOG.md       # 关键 AI 协作记录（已完成）
@@ -129,7 +135,7 @@ macOS / Linux 将激活命令换成 `source .venv/bin/activate`，复制命令�
 
 在 `.env` 中填入 `DEEPSEEK_API_KEY`（或设置同名环境变量），然后打开 <http://127.0.0.1:5000>。**v2 认证默认开启**：根路径 `/` 会跳转到 `/login`，登录后进入 `/v2`；只有显式设置 `STUDYAGENT_AUTH_ENABLED=0` 才会回退到 v1 旧页面（仅调试/回归测试用）。未配置 Key 时页面会显示提示，聊天会返回“模型未配置”，不会编造回答。
 
-> 为什么本地是 `5000`：`.env` 默认 `HOST=127.0.0.1`、`PORT=5000`，Flask 就绑定在本机 5000；线上用安全组把 5003 映射到容器内的 8000。两处端口不同，但都是同一个应用。
+> 为什么是 `5000`：`.env` 默认 `HOST=127.0.0.1`、`PORT=5000`，Flask 直接绑定本机 5000；本实验不要求部署。
 
 另开终端运行测试：
 
@@ -167,7 +173,6 @@ STUDYAGENT_SECRET_KEY=随机长字符串
 STUDYAGENT_REMINDER_LOOP=1
 ```
 
-- 若用 Docker：`docker compose restart` 即可，不要删数据卷；
 - 判断是否加载到新页面：看 `/v2` 左下角 **UI 2026-12-15a**；看不到就是旧进程/旧缓存；
 - 打开 `http://127.0.0.1:5000/` 应该直接进入 `/login` 或 `/v2`，不会出现旧的 v1 聊天页。
 
@@ -181,7 +186,7 @@ STUDYAGENT_REMINDER_LOOP=1
 ### v2 工作台（登录/多租户/多会话/提醒）
 
 1. **仅首次**按上面的顺序执行 `db.init --reset` → `db.migrate`，迁移脚本会创建默认租户/用户并打印邀请码；之后重启只执行 `python app.py`。
-2. 启动前设置 `STUDYAGENT_AUTH_ENABLED=1`、`STUDYAGENT_SECRET_KEY`、`STUDYAGENT_REMINDER_LOOP=1`；HTTP 部署保持 `STUDYAGENT_COOKIE_SECURE=0`。
+2. 启动前设置 `STUDYAGENT_AUTH_ENABLED=1`、`STUDYAGENT_SECRET_KEY`、`STUDYAGENT_REMINDER_LOOP=1`；本地 HTTP 演示保持 `STUDYAGENT_COOKIE_SECURE=0`。
 3. 打开 `http://127.0.0.1:5000/`，未登录会自动跳到 `/login`；用默认账号或邀请码注册后进入 `/v2`。`/` 不再展示 v1 旧页面，只保留新工作台入口。
 4. `/v2` 支持：新建/切换会话、持久化聊天、任务列表、提案确认/拒绝、设置提醒、扫描提醒、通知已读、工具轨迹详情、浏览器通知授权。刷新页面会恢复上次会话，**不会自动新建会话**；只有点击“新建会话”才会创建。
    - 新注册用户默认从默认租户复制 4 条演示待办（截止日按当天刷新）；设置 `STUDYAGENT_SEED_NEW_TENANT=0` 可关闭。
@@ -250,14 +255,14 @@ v2 共 14 个 Agent 工具，全部已接入 `build_v2_registry()` 与 `V2_TOOL_
 
 ## 10. 过程记录与提交
 
-- `AI_DEV_LOG.md`：记录 5–10 条关键协作事件（时间/版本、关键指令、AI 产出与问题、人工判断与验证）。
+- `AI_DEV_LOG.md`：记录 20 条关键协作事件（时间/版本、关键指令、AI 产出与问题、人工判断与验证）。
 - Git：按里程碑提交，保证每个阶段可复现；关键版本打标签。
-- 提交材料：源代码、3 个工具接口说明、数据库样本与初始化脚本、20 例测试结果与工具轨迹、`AI_DEV_LOG.md`、实验报告。
+- 提交材料：源代码、14 个工具接口与演示脚本、数据库样本与迁移脚本、测试结果与工具轨迹、演示视频、`AI_DEV_LOG.md`、实验报告。
 
 ## 11. 设计文档
 
 - [docs/README.md](docs/README.md)：文档索引与约定。
-- [docs/01-工具接口说明.md](docs/01-工具接口说明.md)：3 个工具的 JSON Schema 说明、错误码、确认协议与 20 例映射。
+- [docs/01-工具接口说明.md](docs/01-工具接口说明.md)：v1 必做 3 个工具的 JSON Schema、错误码、确认协议与 20 例映射（v2 扩展见 docs/12 与 docs/schemas/）。
 - [docs/02-数据库设计.md](docs/02-数据库设计.md)：`assignments` / `tasks` 表结构、DDL、种子数据与校验分工。
 - [docs/03-Agent总体设计.md](docs/03-Agent总体设计.md)：Agent 循环、两阶段 `create_task`、上下文、日志与 Web 接口。
 - [docs/04-需求规格说明.md](docs/04-需求规格说明.md)：REQ/NFR、范围、验收与假设；建模的需求基线。
@@ -277,11 +282,10 @@ v2 共 14 个 Agent 工具，全部已接入 `build_v2_registry()` 与 `V2_TOOL_
 - [docs/05-设计一致性审查.md](docs/05-设计一致性审查.md)：2026-12-06 代码—设计—指导书严格审查与遗留偏差。
 - [docs/06-测试与评估.md](docs/06-测试与评估.md)：验收记录正文（C01–C20 操作/预期/实际/证据/是否通过）。
 - [eval/README.md](eval/README.md)：20 例执行手册；[eval/cases.md](eval/cases.md)：用例清单。
-- [AI_DEV_LOG.md](AI_DEV_LOG.md)：10 条关键 AI 协作事件、设计决策与人工验证记录。
+- [AI_DEV_LOG.md](AI_DEV_LOG.md)：20 条关键 AI 协作事件、设计决策与人工验证记录。
 - [docs/实验三报告_24计科2班_242806010214_杨肇金.docx](docs/实验三报告_24计科2班_242806010214_杨肇金.docx)：实验报告正文。
 - [docs/实验三答辩PPT_24计科2班_242806010214_杨肇金.pptx](docs/实验三答辩PPT_24计科2班_242806010214_杨肇金.pptx)：答辩 PPT。
 - [docs/08-答辩材料.md](docs/08-答辩材料.md)：讲稿、演示脚本与高频问答。
-- [DEPLOY.md](DEPLOY.md)：Docker + Caddy + Basic Auth 上线指南与验收清单。
 - [docs/09-Agent优化设计方案.md](docs/09-Agent优化设计方案.md)：v2 优化设计方案（评审稿，未编码）。
 - [docs/10-v2用例与类模型.md](docs/10-v2用例与类模型.md)：v2 用例目录、核心类与数据表（评审稿）。
 - [uml/v2/01-use-case/use-case-diagram.drawio](uml/v2/01-use-case/use-case-diagram.drawio)：v2 用例图 draw.io 审阅件。
@@ -289,6 +293,7 @@ v2 共 14 个 Agent 工具，全部已接入 `build_v2_registry()` 与 `V2_TOOL_
 - [uml/v2/03-interaction/sequence-diagrams-v2.drawio](uml/v2/03-interaction/sequence-diagrams-v2.drawio)：v2 顺序图三页 draw.io 审阅件。
 - [docs/11-v2编码与迁移.md](docs/11-v2编码与迁移.md)：v2 迁移、认证、工具、会话、提醒与排障记录。
 - [docs/12-工具调用演示脚本.md](docs/12-工具调用演示脚本.md)：面向老师的 14 工具演示脚本、真实调用 JSON、安全点与问答。
+- [docs/StudentAgent演示录屏%28晚上录制声音稍小请放大声观看%29.mp4](docs/StudentAgent演示录屏%28晚上录制声音稍小请放大声观看%29.mp4)：实验三 Agent 演示录屏（音量已增强）。
 - [docs/schemas/](docs/schemas/)：机器可读的输入、输出与统一信封 schema。
 
 ## 12. 参考
