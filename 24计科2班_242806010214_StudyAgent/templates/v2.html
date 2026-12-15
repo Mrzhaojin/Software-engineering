@@ -46,7 +46,7 @@
 <body>
 <div class="app">
   <aside>
-    <div class="brand">StudyAgent <small>v2 学习工作台 · UI 2026-12-14e</small></div>
+    <div class="brand">StudyAgent <small>v2 学习工作台 · UI 2026-12-14f</small></div>
     <button class="btn primary new-session" id="new-session">＋ 新建会话</button>
     <div class="sessions" id="sessions"></div>
     <div class="side-foot"><span>{{ current_user }}</span><button class="btn" id="logout">退出</button></div>
@@ -196,6 +196,7 @@ async function send() {
     }
     if (['确认','确认执行','确认创建','确认添加','确认提交','确定'].includes(text)) document.querySelectorAll('.proposal').forEach(el => el.remove());
     if (data.proposal) { document.querySelectorAll('.proposal').forEach(el => el.remove()); await showProposal(data.proposal); }
+    else if (/已生成.{0,16}待确认提案|请在卡片上确认|提案\s*ID/.test(data.reply || '')) { addMsg('tool', '系统提示：本轮没有返回可确认提案，未执行任何写入。请重新发送指令。'); setStatus('未生成有效提案', true); }
     setStatus('就绪'); await loadTasks(); await loadSessions();
   } catch (e) { addMsg('assistant', '错误：' + e.message); setStatus('失败', true); }
 }

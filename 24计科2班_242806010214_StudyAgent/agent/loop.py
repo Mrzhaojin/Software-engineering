@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 from dataclasses import dataclass, field
 from datetime import date
@@ -15,6 +16,13 @@ from runtime.confirmations import Proposal
 from tools import TOOL_DEFINITIONS, ToolRegistry, build_default_registry
 from tools.context import ToolContext
 from tools.errors import ToolError, error_envelope
+
+
+# 模型偶尔会“口头声称已生成待确认提案”却没有真正调用写工具；
+# 这种回复没有卡片、也不能写库，必须在校验层拦下并要求重试。
+_V2_PROPOSAL_CLAIM_RE = re.compile(
+    r"已生成.{0,16}待确认提案|请在卡片上确认|请在界面.{0,8}确认|提案\s*ID\s*[:：]|点击卡片.{0,8}确认"
+)
 
 
 class _NullLogger:
@@ -116,6 +124,7 @@ class AgentLoop:
 
         proposal_id: str | None = None
         v2_proposal_view: dict[str, Any] | None = None
+        proposal_claim_retries = 0
         allow_new_proposal = event is None
         traces: list[ToolCallTrace] = []
         reply: str | None = None
@@ -180,11 +189,47 @@ class AgentLoop:
                 duration_ms=duration_ms,
             )
 
-            messages.append(self._assistant_message(assistant))
-            self.sessions.append(session_id, self._assistant_message(assistant))
+            assistant_message = self._assistant_message(assistant)
+            messages.append(assistant_message)
+            claim_without_proposal = (
+                not self.enable_v1_proposal_bridge
+                and v2_proposal_view is None
+                and not assistant.tool_calls
+                and bool(_V2_PROPOSAL_CLAIM_RE.search((assistant.content or "").strip()))
+            )
+            # 不把“口头声称有提案但没有工具调用”的假回复写进会话历史。
+            if not claim_without_proposal:
+                self.sessions.append(session_id, assistant_message)
 
             if not assistant.tool_calls:
                 reply = (assistant.content or "").strip() or "抱歉，我没有生成有效回复。"
+                if claim_without_proposal and proposal_claim_retries < 1:
+                    proposal_claim_retries += 1
+                    self._log(
+                        "proposal_claim_retry",
+                        session_id=session_id,
+                        step=step,
+                        message="reply claimed proposal without tool call; retrying once",
+                    )
+                    messages.append(
+                        {
+                            "role": "system",
+                            "content": (
+                                "系统校验：你上一条回复声称已生成待确认提案，但本轮没有调用任何写工具，也没有返回提案。"
+                                "不要口头声称已生成；必须调用对应写工具（如 delete_task、create_task、update_task、"
+                                "reschedule_task 等）生成提案，或如实说明无法执行。禁止编造提案 ID。"
+                            ),
+                        }
+                    )
+                    reply = None
+                    continue
+                if claim_without_proposal:
+                    reply = (
+                        "系统校验：本轮没有生成可确认的提案，未执行任何写入。"
+                        "请重新发送指令，或到“工具调用记录”查看工具错误。"
+                    )
+                    error = "PROPOSAL_NOT_CREATED"
+                    self.sessions.append(session_id, {"role": "assistant", "content": reply})
                 break
 
             for call in assistant.tool_calls:
@@ -270,6 +315,17 @@ class AgentLoop:
         if reply is None:
             reply = "已达到最大工具调用步数，请缩小问题范围后重试。"
             error = "MAX_STEPS"
+
+        if (
+            not self.enable_v1_proposal_bridge
+            and v2_proposal_view is None
+            and _V2_PROPOSAL_CLAIM_RE.search(reply or "")
+        ):
+            reply = (
+                "系统校验：本轮没有生成可确认的提案，未执行任何写入。"
+                "请重新发送指令，或到“工具调用记录”查看工具错误。"
+            )
+            error = error or "PROPOSAL_NOT_CREATED"
 
         proposal_view = self._proposal_view(proposal_id, event) or v2_proposal_view
         self._log(

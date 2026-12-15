@@ -408,6 +408,13 @@ def v2_chat():
                 reply = _execution_reply(executed)
                 SessionService(conn, ctx).append_exchange(session_id, message, reply)
                 return jsonify({"ok": True, "reply": reply, "proposal": None, "tool_calls": [], "error": None})
+            # 没有可确认提案时，绝不把“确认”再交给 LLM 自由发挥；直接说明未执行。
+            if latest is not None and latest["status"] == "expired":
+                reply = "当前没有可确认的提案：上一份提案已过期，未执行任何写入。请重新发送删除/修改/创建指令，生成新的确认卡片。"
+            else:
+                reply = "当前没有待确认的提案，未执行任何写入。请先让 Agent 执行删除/修改/创建等操作，等卡片出现后再点“确认执行”。"
+            SessionService(conn, ctx).append_exchange(session_id, message, reply)
+            return jsonify({"ok": True, "reply": reply, "proposal": None, "tool_calls": [], "error": "NO_PENDING_PROPOSAL"})
         base_agent = current_app.extensions.get("studyagent", {}).get("agent")
         llm = getattr(base_agent, "llm", None)
         logger = getattr(base_agent, "logger", None)

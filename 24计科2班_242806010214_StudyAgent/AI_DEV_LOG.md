@@ -10,7 +10,7 @@
 - 人负责：确定实验范围与验收口径、审查模型一致性、执行真实模型验收、决定是否接受 AI 产出。
 - 每次交付以“可运行代码 + 自动化测试 + 可复查证据”为准，不以 AI 的口头说明为准。
 
-## 2. 关键协作事件（18 条）
+## 2. 关键协作事件（19 条）
 
 | 编号 | 日期/阶段 | 关键指令 | AI 产出 | 问题与人工判断 | 验证与提交 |
 | --- | --- | --- | --- | --- | --- |
@@ -31,6 +31,7 @@
 | E16 | 2026-12-14 / 工具记录语义 | “点击确认后工具调用却显示失败，但任务已修改成功” | `/api/v2/tool-calls` 把 `CONFIRMATION_REQUIRED` 派生为 `pending`；确认执行时写入成功 `tool_calls`；新增历史补录脚本；工具页增加待确认统计/筛选 | 人工指出语义矛盾；DB 证实任务已更新、提案 consumed、旧 trace 只有 CONFIRMATION_REQUIRED；确认“待确认≠失败”并保留证据 | `test_v2_batch_reschedule` 断言 3 pending+3 ok；`test_v2_proposal_confirm` 断言 1 pending+1 ok；本地补录 1 条 |
 | E17 | 2026-12-14 / 入口与端口 | “localhost:5000 为什么能访问？只想要新的；更新 AI_DEV_LOG 并同步 GitHub” | `STUDYAGENT_AUTH_ENABLED` 默认 1；`/` 302 → `/v2`；`.env.example` 补认证项；README 区分首次搭建/日常重启与 5000/5003；UI 版本 `2026-12-14d` | 人工要求只保留新工作台；明确本地 5000 来自 `.env` 的 HOST/PORT，线上 5003 是安全组映射；不重跑 `db.init --reset` 的日常重启流程写入 README | `pytest` 83 passed；根路径重定向测试；README/docs 更新；git 提交 `06dada0` 并推送 |
 | E18 | 2026-12-14 / 提醒不生效 | “我在弹窗写 2026-12-14T21:00:00Z，设置提醒后为什么没用” | 弹窗改为本地时间 `datetime-local`，保存转 UTC；`STUDYAGENT_REMINDER_LOOP` 默认 1；右侧新增提醒列表/取消/扫描联动；修正历史两条旧提醒并生成通知 | 根因：`21:00Z` 是北京时间次日 05:00，且旧默认不启动后台扫描；人工输入的时间被当 UTC，导致 21 点无提醒。确认后按本地时区修复并补时区测试 | `test_v2_reminder_timezone`；Node 本地→UTC 验证；本地旧提醒修正为 12:52Z/13:00Z 并扫描；`pytest` 84 passed |
+| E19 | 2026-12-15 / 删除无卡片 | “让 Agent 删除已完成任务，Agent 说已生成确认卡片但没有卡片，输入确认也没用” | `AgentLoop` 增加 v2 提案声明校验：无工具调用却声称已生成提案时拦截、不落假历史、自动重试一次；仍失败则真实提示；`/api/v2/chat` 对“确认”做无提案守卫；V2 prompt 禁止空口声称 | 人工截图与 DB 对照：任务 7 已删且有 pending+ok 轨迹；任务 9 根本没有 `delete_task` 调用/提案，属模型幻觉 + “确认”被交给模型空转。人工要求修复后新增两种回归场景 | `tests/test_v2_delete_proposal_guard.py`；`pytest` 86 passed；本地验证与文档更新 |
 
 ## 3. 关键设计决策（人工确认）
 
@@ -50,7 +51,7 @@
 | 验证 | 方式 | 结果 |
 | --- | --- | --- |
 | 自动化回归（v1 基线） | `python -m pytest -q` | 53 passed（历史基线） |
-| 自动化回归（v2 当前） | `python -m pytest -q` | 84 passed（v1 53 + v2 31） |
+| 自动化回归（v2 当前） | `python -m pytest -q` | 86 passed（v1 53 + v2 33） |
 | 20 例验收 | 用户按 `docs/06` 执行，截图存 `docs/evidence/` | 20/20 标记“是”；P01 已修复并复验 |
 | 模型/图一致性 | 用户审阅用例图、类图、顺序图、活动/状态、ERD、架构图 | 用户确认后进入下一阶段 |
 | 前端 P01 | 人工浏览器检查 + JS 语法检查 | Markdown 已渲染；本机 headless 无法启动，视觉复验由用户完成 |
